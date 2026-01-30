@@ -1,9 +1,4 @@
-// ============================================
-// ESP32 Health Monitor Dashboard JavaScript
-// Real-time Firebase Integration
-// ============================================
-
-// Firebase Configuration - Arogya Project
+// Firebase Configuration
 const firebaseConfig = {
     apiKey: "AIzaSyCu6z0GpZOQz-kLo2CJ7fqemickfeB0bLs",
     authDomain: "arogya-31a6e.firebaseapp.com",
@@ -22,304 +17,177 @@ const database = firebase.database();
 const DEVICE_ID = 'ESP32_HEALTH_001';
 const MAX_CHART_POINTS = 20;
 
-// Chart Data Storage
-const chartData = {
-    heartRate: [],
-    spO2: [],
-    temperature: [],
-    humidity: [],
-    ecg: [],
-    timestamps: []
-};
-
 // Chart Instances
-let heartRateChart, spO2Chart, temperatureChart, humidityChart, ecgChart;
+let heartRateChart, spO2Chart, temperatureChart, ecgChart;
 let dataPointCount = 0;
 
-// AI Assistant Instance
-let healthAssistant;
-
-// ============================================
 // Initialize Dashboard
-// ============================================
-
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', () =\u003e {
     console.log('Dashboard initializing...');
     initializeCharts();
     setupFirebaseListeners();
-    initializeAIAssistant();
     updateConnectionStatus(true);
 });
 
-// ============================================
-// Chart Initialization
-// ============================================
-
+// Initialize Charts
 function initializeCharts() {
     const chartOptions = {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
             legend: { display: false },
-            tooltip: { enabled: true }
+            tooltip: { enabled: false }
         },
         scales: {
-            x: {
+            x: { display: false },
+            y: {
                 display: false,
                 grid: { display: false }
-            },
-            y: {
-                grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                ticks: { color: '#8B92A8' }
             }
         },
         animation: { duration: 300 }
     };
 
     // Heart Rate Chart
-    const hrCtx = document.getElementById('heartRateChart').getContext('2d');
-    heartRateChart = new Chart(hrCtx, {
+    heartRateChart = new Chart(document.getElementById('heartRateChart'), {
         type: 'line',
         data: {
             labels: [],
             datasets: [{
                 data: [],
-                borderColor: '#FF3366',
-                backgroundColor: 'rgba(255, 51, 102, 0.1)',
+                borderColor: '#ef4444',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
                 borderWidth: 2,
                 fill: true,
                 tension: 0.4
             }]
         },
-        options: { ...chartOptions, scales: { ...chartOptions.scales, y: { ...chartOptions.scales.y, min: 50, max: 120 } } }
+        options: chartOptions
     });
 
     // SpO2 Chart
-    const spO2Ctx = document.getElementById('spO2Chart').getContext('2d');
-    spO2Chart = new Chart(spO2Ctx, {
+    spO2Chart = new Chart(document.getElementById('spO2Chart'), {
         type: 'line',
         data: {
             labels: [],
             datasets: [{
                 data: [],
-                borderColor: '#00B0FF',
-                backgroundColor: 'rgba(0, 176, 255, 0.1)',
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
                 borderWidth: 2,
                 fill: true,
                 tension: 0.4
             }]
         },
-        options: { ...chartOptions, scales: { ...chartOptions.scales, y: { ...chartOptions.scales.y, min: 90, max: 100 } } }
+        options: chartOptions
     });
 
     // Temperature Chart
-    const tempCtx = document.getElementById('temperatureChart').getContext('2d');
-    temperatureChart = new Chart(tempCtx, {
+    temperatureChart = new Chart(document.getElementById('temperatureChart'), {
         type: 'line',
         data: {
             labels: [],
             datasets: [{
                 data: [],
-                borderColor: '#FF9933',
-                backgroundColor: 'rgba(255, 153, 51, 0.1)',
+                borderColor: '#f59e0b',
+                backgroundColor: 'rgba(245, 158, 11, 0.1)',
                 borderWidth: 2,
                 fill: true,
                 tension: 0.4
             }]
         },
-        options: { ...chartOptions, scales: { ...chartOptions.scales, y: { ...chartOptions.scales.y, min: 20, max: 35 } } }
+        options: chartOptions
     });
 
-    // Humidity Chart
-    const humCtx = document.getElementById('humidityChart').getContext('2d');
-    humidityChart = new Chart(humCtx, {
-        type: 'line',
-        data: {
-            labels: [],
-            datasets: [{
-                data: [],
-                borderColor: '#00CC66',
-                backgroundColor: 'rgba(0, 204, 102, 0.1)',
-                borderWidth: 2,
-                fill: true,
-                tension: 0.4
-            }]
-        },
-        options: { ...chartOptions, scales: { ...chartOptions.scales, y: { ...chartOptions.scales.y, min: 30, max: 80 } } }
-    });
-
-    // ECG Chart (Waveform)
-    const ecgCtx = document.getElementById('ecgChart').getContext('2d');
-    ecgChart = new Chart(ecgCtx, {
+    // ECG Chart
+    ecgChart = new Chart(document.getElementById('ecgChart'), {
         type: 'line',
         data: {
             labels: Array(100).fill(''),
             datasets: [{
                 data: Array(100).fill(0),
-                borderColor: '#00E676',
+                borderColor: '#10b981',
                 backgroundColor: 'transparent',
                 borderWidth: 2,
                 pointRadius: 0,
                 tension: 0.1
             }]
         },
-        options: {
-            ...chartOptions,
-            scales: {
-                x: { display: false },
-                y: {
-                    grid: { color: 'rgba(0, 230, 118, 0.1)' },
-                    ticks: { color: '#8B92A8' },
-                    min: 0,
-                    max: 4095
-                }
-            }
-        }
+        options: chartOptions
     });
 
     console.log('Charts initialized');
 }
 
-// ============================================
-// Firebase Listeners
-// ============================================
-
+// Setup Firebase Listeners
 function setupFirebaseListeners() {
     const currentDataRef = database.ref(`devices/${DEVICE_ID}/current`);
 
-    // Listen for real-time updates
-    currentDataRef.on('value', (snapshot) => {
+    currentDataRef.on('value', (snapshot) =\u003e {
         const data = snapshot.val();
-        if (data) {
+        if(data) {
             updateDashboard(data);
             updateConnectionStatus(true);
         }
-    }, (error) => {
+    }, (error) =\u003e {
         console.error('Firebase error:', error);
         updateConnectionStatus(false);
     });
 
-    // Monitor connection status
     const connectedRef = database.ref('.info/connected');
-    connectedRef.on('value', (snapshot) => {
-        const connected = snapshot.val();
-        updateConnectionStatus(connected);
-    });
+    connectedRef.on('value', (snapshot) =\u003e {
+        updateConnectionStatus(snapshot.val());
+});
 
-    console.log('Firebase listeners set up');
+console.log('Firebase listeners set up');
 }
 
-// ============================================
-// Update Dashboard with New Data
-// ============================================
-
+// Update Dashboard
 function updateDashboard(data) {
     dataPointCount++;
 
-    // Update vital values
-    updateVitalSign('heartRate', data.heartRate, 'BPM', 60, 100);
-    updateVitalSign('spO2', data.spO2, '%', 95, 100);
-    updateVitalSign('temperature', data.temperature.toFixed(1), '°C', 20, 30);
-    updateVitalSign('humidity', data.humidity.toFixed(1), '%', 40, 70);
+    // Update values
+    document.getElementById('heartRate').textContent = Math.round(data.heartRate) || '--';
+    document.getElementById('spO2').textContent = Math.round(data.spO2) || '--';
+    document.getElementById('temperature').textContent = data.temperature?.toFixed(1) || '--';
 
-    // Update ECG
-    updateECG(data.ecgValue, data.ecgLeadsOff);
+    // Update status
+    updateStatus('heartRate', data.heartRate, 60, 100);
+    updateStatus('spO2', data.spO2, 95, 100);
+    updateStatus('temperature', data.temperature, 20, 30);
 
     // Update charts
     const timestamp = new Date().toLocaleTimeString();
     updateChart(heartRateChart, data.heartRate, timestamp);
     updateChart(spO2Chart, data.spO2, timestamp);
     updateChart(temperatureChart, data.temperature, timestamp);
-    updateChart(humidityChart, data.humidity, timestamp);
 
-    // Update device info
-    document.getElementById('lastUpdate').textContent = new Date().toLocaleString();
-    document.getElementById('dataPoints').textContent = dataPointCount;
-
-    // Update AI assistant with latest sensor data
-    if (healthAssistant) {
-        healthAssistant.updateSensorData(data);
-    }
+    // Update ECG
+    const ecgData = ecgChart.data.datasets[0].data;
+    ecgData.shift();
+    ecgData.push(data.ecgValue || 0);
+    ecgChart.update('none');
 }
 
-// ============================================
-// Update Individual Vital Sign
-// ============================================
-
-function updateVitalSign(id, value, unit, normalMin, normalMax) {
-    const element = document.getElementById(id);
-    const statusElement = document.getElementById(`${id}Status`);
-
-    if (value > 0) {
-        element.textContent = Math.round(value);
-
-        // Determine status
-        let status = 'normal';
-        let statusText = 'Normal';
-
-        if (value < normalMin || value > normalMax) {
-            status = 'warning';
-            statusText = 'Outside Normal Range';
-        }
-
-        if (id === 'heartRate' && (value < 50 || value > 110)) {
-            status = 'critical';
-            statusText = 'Critical Range';
-        }
-
-        if (id === 'spO2' && value < 90) {
-            status = 'critical';
-            statusText = 'Low Oxygen';
-        }
-
-        statusElement.textContent = statusText;
-        statusElement.className = `vital-status ${status}`;
+// Update Status
+function updateStatus(id, value, normalMin, normalMax) {
+    const statusEl = document.getElementById(id + 'Status');
+    if (value \u003e = normalMin \u0026\u0026 value \u003c = normalMax) {
+        statusEl.textContent = 'Normal';
+        statusEl.className = 'status normal';
     } else {
-        element.textContent = '--';
-        statusElement.textContent = 'No reading';
-        statusElement.className = 'vital-status';
+        statusEl.textContent = 'Check';
+        statusEl.className = 'status warning';
     }
 }
 
-// ============================================
-// Update ECG Display
-// ============================================
-
-function updateECG(value, leadsOff) {
-    const ecgValueElement = document.getElementById('ecgValue');
-    const leadsStatusElement = document.getElementById('ecgLeadsStatus');
-    const statusIndicator = leadsStatusElement.querySelector('.status-indicator');
-
-    if (leadsOff) {
-        ecgValueElement.textContent = 'Leads Off';
-        statusIndicator.classList.remove('connected');
-        leadsStatusElement.querySelector('.status-text').textContent = 'Electrodes Disconnected';
-    } else {
-        ecgValueElement.textContent = value;
-        statusIndicator.classList.add('connected');
-        leadsStatusElement.querySelector('.status-text').textContent = 'Electrodes Connected';
-
-        // Update ECG waveform chart
-        const ecgData = ecgChart.data.datasets[0].data;
-        ecgData.shift();
-        ecgData.push(value);
-        ecgChart.update('none');
-    }
-}
-
-// ============================================
-// Update Chart with New Data
-// ============================================
-
+// Update Chart
 function updateChart(chart, value, label) {
     const data = chart.data;
-
-    // Add new data point
     data.labels.push(label);
     data.datasets[0].data.push(value);
 
-    // Remove old data if exceeds max points
-    if (data.labels.length > MAX_CHART_POINTS) {
+    if (data.labels.length \u003e MAX_CHART_POINTS) {
         data.labels.shift();
         data.datasets[0].data.shift();
     }
@@ -327,41 +195,19 @@ function updateChart(chart, value, label) {
     chart.update('none');
 }
 
-// ============================================
 // Update Connection Status
-// ============================================
-
 function updateConnectionStatus(connected) {
-    const statusElement = document.getElementById('connectionStatus');
-    const dot = statusElement.querySelector('.status-dot');
-    const text = statusElement.querySelector('.status-text');
+    const statusEl = document.getElementById('connectionStatus');
+    const dot = statusEl.querySelector('.status-dot');
+    const text = statusEl.querySelector('span:last-child');
 
     if (connected) {
-        dot.classList.add('connected');
-        dot.classList.remove('disconnected');
+        dot.style.background = '#10b981';
         text.textContent = 'Connected';
     } else {
-        dot.classList.remove('connected');
-        dot.classList.add('disconnected');
+        dot.style.background = '#ef4444';
         text.textContent = 'Disconnected';
     }
 }
 
-// ============================================
-// Helper Functions
-// ============================================
-
-function getVitalStatus(value, min, max) {
-    if (value < min || value > max) {
-        return 'warning';
-    }
-    return 'normal';
-}
-
-// ============================================
-// Console Info
-// ============================================
-
-console.log('ESP32 Health Monitor Dashboard loaded');
-console.log('Device ID:', DEVICE_ID);
-console.log('Waiting for sensor data...');
+console.log('Dashboard loaded - Waiting for sensor data...');
