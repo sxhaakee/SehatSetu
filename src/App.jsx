@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Users, 
-  Activity, 
-  PlusCircle, 
-  Search, 
-  Bell, 
-  User, 
-  TrendingUp, 
+import {
+  Users,
+  Activity,
+  PlusCircle,
+  Search,
+  Bell,
+  User,
+  TrendingUp,
   AlertCircle,
   ChevronRight,
   Home,
@@ -15,9 +15,11 @@ import {
   X,
   Heart,
   Droplets,
-  Scale
+  Scale,
+  QrCode
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { QRCodeSVG } from 'qrcode.react';
 
 // Mock Data for demonstration
 const MOCK_PATIENTS = [
@@ -30,6 +32,7 @@ function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedPatientCard, setSelectedPatientCard] = useState(null);
 
   // Animation variants
   const pageVariants = {
@@ -41,11 +44,11 @@ function App() {
   return (
     <div className="app-container" style={{ display: 'flex', minHeight: '100vh', background: 'var(--background)' }}>
       {/* Sidebar */}
-      <motion.aside 
+      <motion.aside
         initial={false}
         animate={{ width: isSidebarOpen ? 280 : 80 }}
-        style={{ 
-          background: 'var(--surface)', 
+        style={{
+          background: 'var(--surface)',
           borderRight: '1px solid var(--border)',
           padding: '1.5rem 1rem',
           position: 'sticky',
@@ -63,48 +66,48 @@ function App() {
         </div>
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <SidebarItem 
-            icon={<Home size={20} />} 
-            label="Dashboard" 
-            active={activeTab === 'dashboard'} 
+          <SidebarItem
+            icon={<Home size={20} />}
+            label="Dashboard"
+            active={activeTab === 'dashboard'}
             onClick={() => setActiveTab('dashboard')}
             collapsed={!isSidebarOpen}
           />
-          <SidebarItem 
-            icon={<Users size={20} />} 
-            label="Patients" 
-            active={activeTab === 'patients'} 
+          <SidebarItem
+            icon={<Users size={20} />}
+            label="Patients"
+            active={activeTab === 'patients'}
             onClick={() => setActiveTab('patients')}
             collapsed={!isSidebarOpen}
           />
-          <SidebarItem 
-            icon={<PlusCircle size={20} />} 
-            label="New Check-up" 
-            active={activeTab === 'checkup'} 
+          <SidebarItem
+            icon={<PlusCircle size={20} />}
+            label="New Check-up"
+            active={activeTab === 'checkup'}
             onClick={() => setActiveTab('checkup')}
             collapsed={!isSidebarOpen}
           />
-          <SidebarItem 
-            icon={<TrendingUp size={20} />} 
-            label="Reports" 
-            active={activeTab === 'reports'} 
+          <SidebarItem
+            icon={<TrendingUp size={20} />}
+            label="Reports"
+            active={activeTab === 'reports'}
             onClick={() => setActiveTab('reports')}
             collapsed={!isSidebarOpen}
           />
         </nav>
 
         <div style={{ marginTop: 'auto', paddingTop: '2rem', borderTop: '1px solid var(--border)' }}>
-          <SidebarItem 
-            icon={<Settings size={20} />} 
-            label="Settings" 
+          <SidebarItem
+            icon={<Settings size={20} />}
+            label="Settings"
             collapsed={!isSidebarOpen}
           />
-          <button 
+          <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            style={{ 
-              background: 'none', 
-              border: 'none', 
-              color: 'var(--text-muted)', 
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-muted)',
               marginTop: '1rem',
               width: '100%',
               justifyContent: isSidebarOpen ? 'flex-start' : 'center'
@@ -127,7 +130,7 @@ function App() {
             </h1>
             <p style={{ color: 'var(--text-muted)', margin: '0.25rem 0 0 0' }}>Mangalore Rural Health Center - Unit 04</p>
           </div>
-          
+
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
             <div className="glass" style={{ padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', position: 'relative' }}>
               <Bell size={20} />
@@ -149,7 +152,7 @@ function App() {
               <StatCard title="Total Patients" value="1,248" trend="+12" icon={<Users color="var(--primary)" />} />
               <StatCard title="Pending Checkups" value="24" trend="-5" icon={<AlertCircle color="var(--accent)" />} />
               <StatCard title="High Risk Cases" value="8" trend="+2" icon={<TrendingUp color="#ef4444" />} />
-              
+
               <div className="card" style={{ gridColumn: 'span 2' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                   <h3 style={{ margin: 0 }}>Recent Check-ups</h3>
@@ -192,24 +195,24 @@ function App() {
               <div className="card" style={{ marginBottom: '2rem' }}>
                 <div style={{ position: 'relative' }}>
                   <Search style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} size={20} />
-                  <input 
-                    type="text" 
-                    placeholder="Search by name, village, or ID..." 
+                  <input
+                    type="text"
+                    placeholder="Search by name, village, or ID..."
                     style={{ paddingLeft: '3rem' }}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
               </div>
-              
+
               <div className="grid">
                 {MOCK_PATIENTS.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase())).map(p => (
-                   <motion.div 
+                  <motion.div
                     whileHover={{ scale: 1.02 }}
-                    key={p.id} 
-                    className="card" 
+                    key={p.id}
+                    className="card"
                     style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-                   >
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div style={{ width: 56, height: 56, background: 'var(--background)', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--primary)' }}>{p.name[0]}</div>
                       <span className={`badge ${p.status === 'High Risk' ? 'badge-error' : 'badge-success'}`}>{p.status}</span>
@@ -228,10 +231,70 @@ function App() {
                         <div style={{ fontWeight: 700 }}>Jan 15</div>
                       </div>
                     </div>
-                    <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}>View History</button>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button className="btn-primary" style={{ flex: 1, justifyContent: 'center', fontSize: '0.875rem' }}>View History</button>
+                      <button
+                        onClick={() => setSelectedPatientCard(p)}
+                        style={{ background: 'var(--background)', border: '1px solid var(--border)', padding: '0.5rem' }}
+                      >
+                        <QrCode size={20} />
+                      </button>
+                    </div>
                   </motion.div>
                 ))}
               </div>
+
+              {/* QR Code Modal */}
+              <AnimatePresence>
+                {selectedPatientCard && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+                    onClick={() => setSelectedPatientCard(null)}
+                  >
+                    <motion.div
+                      initial={{ scale: 0.9, y: 20 }}
+                      animate={{ scale: 1, y: 0 }}
+                      exit={{ scale: 0.9, y: 20 }}
+                      className="card"
+                      style={{ maxWidth: '400px', width: '100%', textAlign: 'center', background: 'white' }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <h2 style={{ marginBottom: '0.5rem' }}>Digital Health Card</h2>
+                      <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>Scan to view patient history</p>
+
+                      <div style={{ background: 'white', padding: '1rem', display: 'inline-block', borderRadius: '16px', border: '2px solid var(--border)', marginBottom: '2rem' }}>
+                        <QRCodeSVG
+                          value={`https://aarogya-track.app/patient/${selectedPatientCard.id}`}
+                          size={200}
+                          level="H"
+                          includeMargin={true}
+                        />
+                      </div>
+
+                      <div style={{ textAlign: 'left', background: 'var(--background)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1.5rem' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>PATIENT NAME</div>
+                        <div style={{ fontWeight: 700, fontSize: '1.125rem', marginBottom: '1rem' }}>{selectedPatientCard.name}</div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>AGE</div>
+                            <div style={{ fontWeight: 600 }}>{selectedPatientCard.age} Years</div>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>VILLAGE</div>
+                            <div style={{ fontWeight: 600 }}>{selectedPatientCard.village}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button className="btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={() => setSelectedPatientCard(null)}>Close</button>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           )}
 
@@ -291,9 +354,9 @@ function App() {
 // Sub-components
 function SidebarItem({ icon, label, active, onClick, collapsed }) {
   return (
-    <button 
+    <button
       onClick={onClick}
-      style={{ 
+      style={{
         background: active ? 'rgba(5, 150, 105, 0.1)' : 'transparent',
         color: active ? 'var(--primary)' : 'var(--text-muted)',
         width: '100%',
@@ -332,11 +395,11 @@ function CoverageItem({ label, percentage, color = 'var(--primary)' }) {
         <span style={{ color: 'var(--text-muted)' }}>{percentage}%</span>
       </div>
       <div style={{ height: 8, background: 'var(--background)', borderRadius: 999, overflow: 'hidden' }}>
-        <motion.div 
+        <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${percentage}%` }}
           transition={{ duration: 1, ease: "easeOut" }}
-          style={{ height: '100%', background: color }} 
+          style={{ height: '100%', background: color }}
         />
       </div>
     </div>
