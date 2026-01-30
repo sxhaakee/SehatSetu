@@ -1,14 +1,14 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { 
-  getFirestore, 
-  collection, 
-  doc, 
-  getDoc, 
-  getDocs, 
-  addDoc, 
-  updateDoc, 
-  query, 
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  addDoc,
+  updateDoc,
+  query,
   where,
   serverTimestamp,
   Timestamp,
@@ -29,7 +29,7 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 const firestore = getFirestore(app);
 export const storage = getStorage(app);
@@ -41,10 +41,10 @@ const isFirebaseConfigured = () => {
 
 // ========== STORAGE HELPERS ==========
 export const uploadFile = async (file: File, path: string): Promise<string> => {
-    if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing');
-    const storageRef = ref(storage, path);
-    const snapshot = await uploadBytes(storageRef, file);
-    return await getDownloadURL(snapshot.ref);
+  if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing');
+  const storageRef = ref(storage, path);
+  const snapshot = await uploadBytes(storageRef, file);
+  return await getDownloadURL(snapshot.ref);
 };
 
 // ========== WRAPPED FIRESTORE SERVICE ==========
@@ -59,11 +59,11 @@ export const db = {
     const querySnapshot = await getDocs(q);
 
     if (querySnapshot.empty) return null;
-    
+
     const docData = querySnapshot.docs[0].data();
     return { id: querySnapshot.docs[0].id, ...docData } as User;
   },
-  
+
   // Get user by ID (Auth UID)
   getUserById: async (userId: string): Promise<User | null> => {
     if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
@@ -74,7 +74,7 @@ export const db = {
     if (!docSnap.exists()) return null;
     return { id: docSnap.id, ...docSnap.data() } as User;
   },
-  
+
   // Create checkup
   createCheckup: async (checkupData: Omit<Checkup, 'id' | 'createdAt'>): Promise<string> => {
     if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
@@ -83,9 +83,9 @@ export const db = {
     const checkupWithTimestamp = {
       ...checkupData,
       checkupDate: checkupData.checkupDate instanceof Date ? checkupData.checkupDate : new Date(), // Firebase handles Dates usually, or convert to Timestamp
-      createdAt: serverTimestamp(), 
+      createdAt: serverTimestamp(),
     };
-    
+
     const docRef = await addDoc(collection(firestore, 'checkups'), checkupWithTimestamp);
 
     // 2. Update user compliance
@@ -99,25 +99,25 @@ export const db = {
 
     return docRef.id;
   },
-  
+
   // Get checkups for user
   getCheckupsByUserId: async (userId: string): Promise<Checkup[]> => {
     if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
 
     const q = query(collection(firestore, 'checkups'), where('userId', '==', userId));
     const querySnapshot = await getDocs(q);
-    
+
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
         ...data,
-        checkupDate: (data.checkupDate as Timestamp)?.toDate() || new Date(), 
+        checkupDate: (data.checkupDate as Timestamp)?.toDate() || new Date(),
         createdAt: (data.createdAt as Timestamp)?.toDate(),
       } as Checkup;
     }).sort((a, b) => b.checkupDate.getTime() - a.checkupDate.getTime());
   },
-  
+
   // Create consultation
   createConsultation: async (consultationData: Omit<Consultation, 'id' | 'createdAt'>): Promise<string> => {
     if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
@@ -131,7 +131,7 @@ export const db = {
     const docRef = await addDoc(collection(firestore, 'consultations'), consultationWithTimestamp);
     return docRef.id;
   },
-  
+
   // Get consultations for user
   getConsultationsByUserId: async (userId: string): Promise<Consultation[]> => {
     if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
@@ -149,7 +149,7 @@ export const db = {
       } as Consultation;
     }).sort((a, b) => b.consultationDate.getTime() - a.consultationDate.getTime());
   },
-  
+
   // Check compliance (for verifiers)
   checkCompliance: async (qrId: string): Promise<ComplianceResult> => {
     // 1. Get user by QR
@@ -157,8 +157,8 @@ export const db = {
     if (!user) throw new Error('User not found');
 
     // 2. Calculate logic locally
-    const lastCheckupDate = user.checkupCompliance?.lastCheckupDate 
-      ? (user.checkupCompliance.lastCheckupDate as unknown as Timestamp).toDate() 
+    const lastCheckupDate = user.checkupCompliance?.lastCheckupDate
+      ? (user.checkupCompliance.lastCheckupDate as unknown as Timestamp).toDate()
       : undefined;
 
     const daysAgo = getDaysAgo(lastCheckupDate);
@@ -171,7 +171,7 @@ export const db = {
       verificationDate: serverTimestamp(),
       complianceStatus: status === 'GREEN',
       result: status
-    }).catch(e => console.error("Audit log failed", e)); 
+    }).catch(e => console.error("Audit log failed", e));
 
     return {
       fullName: user.personalInfo.fullName,
@@ -181,14 +181,14 @@ export const db = {
       status,
     };
   },
-  
+
   // Create new patient record
   createPatientRecord: async (patientData: Omit<User, 'id'>): Promise<string> => {
     if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
     const docRef = await addDoc(collection(firestore, 'users'), {
-        ...patientData,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
+      ...patientData,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
     });
     return docRef.id;
   },
@@ -198,13 +198,13 @@ export const db = {
 
     const q = query(collection(firestore, 'users'), where('role', '==', 'patient'));
     const querySnapshot = await getDocs(q);
-    
+
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
       const lastCheckup = data.checkupCompliance?.lastCheckupDate;
-      
-      return { 
-        id: doc.id, 
+
+      return {
+        id: doc.id,
         ...data,
         checkupCompliance: {
           ...data.checkupCompliance,
@@ -226,39 +226,39 @@ export const db = {
 
   // Update patient profile
   updatePatientProfile: async (userId: string, updates: Partial<User['personalInfo']>): Promise<void> => {
-     if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
-     const userRef = doc(firestore, 'users', userId);
-     await updateDoc(userRef, {
-        'personalInfo': updates,
-        'updatedAt': serverTimestamp()
-     });
+    if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
+    const userRef = doc(firestore, 'users', userId);
+    await updateDoc(userRef, {
+      'personalInfo': updates,
+      'updatedAt': serverTimestamp()
+    });
   },
 
   // Admin Analytics
   getSystemAnalytics: async () => {
-      if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
-      
-      // Real implementation would use aggregation queries or counters
-      // For now, we fetch snapshots which is expensive but fine for MVP
-      const [usersSnap, checkupsSnap, consultationsSnap] = await Promise.all([
-          getDocs(collection(firestore, 'users')),
-          getDocs(collection(firestore, 'checkups')),
-          getDocs(collection(firestore, 'consultations'))
-      ]);
+    if (!isFirebaseConfigured()) throw new Error('Firebase credentials missing in .env');
 
-      const users = usersSnap.docs.map(d => d.data() as User);
-      const checkups = checkupsSnap.docs.map(d => d.data() as Checkup);
-      
-      const criticalCases = checkups.filter(c => c.status === 'critical').length;
-      
-      return {
-          totalPatients: users.filter(u => u.role === 'patient').length,
-          totalDoctors: users.filter(u => u.role === 'doctor').length,
-          totalVerifiers: users.filter(u => u.role === 'verifier').length,
-          totalAshas: users.filter(u => u.role === 'asha_worker').length,
-          totalCheckups: checkups.length,
-          totalConsultations: consultationsSnap.size,
-          criticalCases
-      };
+    // Real implementation would use aggregation queries or counters
+    // For now, we fetch snapshots which is expensive but fine for MVP
+    const [usersSnap, checkupsSnap, consultationsSnap] = await Promise.all([
+      getDocs(collection(firestore, 'users')),
+      getDocs(collection(firestore, 'checkups')),
+      getDocs(collection(firestore, 'consultations'))
+    ]);
+
+    const users = usersSnap.docs.map(d => d.data() as User);
+    const checkups = checkupsSnap.docs.map(d => d.data() as Checkup);
+
+    const criticalCases = checkups.filter(c => c.status === 'critical').length;
+
+    return {
+      totalPatients: users.filter(u => u.role === 'patient').length,
+      totalDoctors: users.filter(u => u.role === 'doctor').length,
+      totalVerifiers: users.filter(u => u.role === 'verifier').length,
+      totalAshas: users.filter(u => u.role === 'asha_worker').length,
+      totalCheckups: checkups.length,
+      totalConsultations: consultationsSnap.size,
+      criticalCases
+    };
   }
 };
