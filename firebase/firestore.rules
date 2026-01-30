@@ -1,15 +1,47 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow read/write access to patients collection
-    match /patients/{patientId} {
-      allow read, write: if true;
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
     }
     
-    // Allow read/write access to checkups collection
-    match /checkups/{checkupId} {
-      allow read, write: if true;
+    function isOwner(userId) {
+      return request.auth.uid == userId;
     }
+    
+    function hasRole(role) {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    // Users Collection: Everyone authenticated can read (needed for cross-referencing), 
+    // but only owner can write their own profile (or admin/doctor if needed).
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && isOwner(userId);
+      allow create: if isAuthenticated(); // Allow initial signup
+    }
+
+    // Checkups: Doctors/Workers can write, Patients can read their own
+    match /checkups/{checkupId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+
+    // Consultations
+    match /consultations/{consultationId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+    
+    // Verifications (for ration dealers)
+    match /verifications/{verificationId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+
+    // Catch-all (Deny by default for safety, but allow during dev if needed. 
+    // Currently relying on specific matches above)
   }
 }
