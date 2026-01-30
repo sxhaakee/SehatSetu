@@ -1,0 +1,42 @@
+/*
+ * ESP32 Health Monitor - Configuration File
+ * 
+ * Replace these values with your own WiFi and Firebase credentials
+ */
+
+#ifndef CONFIG_H
+#define CONFIG_H
+
+// WiFi Credentials
+#define WIFI_SSID "YOUR_WIFI_SSID"           // Replace with your WiFi network name
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"   // Replace with your WiFi password
+
+// Firebase Configuration
+#define FIREBASE_HOST "YOUR_PROJECT_ID.firebaseio.com"  // Replace with your Firebase project URL (without https://)
+#define FIREBASE_AUTH "YOUR_DATABASE_SECRET"            // Replace with your Firebase database secret or legacy token
+
+// Alternative: Use Firebase API Key (Recommended for newer projects)
+// #define API_KEY "YOUR_FIREBASE_API_KEY"
+// #define DATABASE_URL "https://YOUR_PROJECT_ID.firebaseio.com"
+// #define USER_EMAIL "YOUR_EMAIL"
+// #define USER_PASSWORD "YOUR_PASSWORD"
+
+// Device Configuration
+#define DEVICE_ID "ESP32_HEALTH_001"  // Unique identifier for this device
+
+// Sensor Pin Definitions
+#define DHT_PIN 4           // DHT11 data pin
+#define ECG_OUTPUT_PIN 34   // AD8232 ECG output
+#define ECG_LO_PLUS 35      // AD8232 LO+ (Leads-off detection)
+#define ECG_LO_MINUS 32     // AD8232 LO- (Leads-off detection)
+
+// I2C Pins for MAX30102 (ESP32 default)
+#define I2C_SDA 21
+#define I2C_SCL 22
+
+// Timing Configuration
+#define SENSOR_READ_INTERVAL 5000    // Read sensors every 5 seconds
+#define FIREBASE_UPDATE_INTERVAL 5000 // Update Firebase every 5 seconds
+#define DHT_READ_INTERVAL 2000        // DHT11 minimum read interval
+
+#endif

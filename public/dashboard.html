@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Monitor Dashboard - Real-time Sensor Data</title>
+    <meta name="description" content="Real-time health monitoring dashboard displaying heart rate, SpO2, ECG, temperature, and humidity data from ESP32 sensors">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="pulse-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>Health Monitor Dashboard</h1>
+                        <p class="subtitle">Real-time Sensor Data from ESP32</p>
+                    </div>
+                </div>
+                <div class="connection-status" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <main class="dashboard-grid">
+            <!-- Heart Rate Card -->
+            <div class="card vital-card">
+                <div class="card-header">
+                    <h2>Heart Rate</h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                </div>
+                <div class="vital-display">
+                    <div class="vital-value" id="heartRate">--</div>
+                    <div class="vital-unit">BPM</div>
+                </div>
+                <div class="vital-status" id="heartRateStatus">Waiting for data...</div>
+                <canvas id="heartRateChart"></canvas>
+            </div>
+
+            <!-- SpO2 Card -->
+            <div class="card vital-card">
+                <div class="card-header">
+                    <h2>Blood Oxygen</h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 6v6l4 2"/>
+                    </svg>
+                </div>
+                <div class="vital-display">
+                    <div class="vital-value" id="spO2">--</div>
+                    <div class="vital-unit">%</div>
+                </div>
+                <div class="vital-status" id="spO2Status">Waiting for data...</div>
+                <canvas id="spO2Chart"></canvas>
+            </div>
+
+            <!-- Temperature Card -->
+            <div class="card vital-card">
+                <div class="card-header">
+                    <h2>Temperature</h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+                    </svg>
+                </div>
+                <div class="vital-display">
+                    <div class="vital-value" id="temperature">--</div>
+                    <div class="vital-unit">°C</div>
+                </div>
+                <div class="vital-status" id="temperatureStatus">Waiting for data...</div>
+                <canvas id="temperatureChart"></canvas>
+            </div>
+
+            <!-- Humidity Card -->
+            <div class="card vital-card">
+                <div class="card-header">
+                    <h2>Humidity</h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                    </svg>
+                </div>
+                <div class="vital-display">
+                    <div class="vital-value" id="humidity">--</div>
+                    <div class="vital-unit">%</div>
+                </div>
+                <div class="vital-status" id="humidityStatus">Waiting for data...</div>
+                <canvas id="humidityChart"></canvas>
+            </div>
+
+            <!-- ECG Waveform Card (Full Width) -->
+            <div class="card ecg-card">
+                <div class="card-header">
+                    <h2>ECG Waveform (AD8232)</h2>
+                    <div class="ecg-status" id="ecgLeadsStatus">
+                        <span class="status-indicator"></span>
+                        <span class="status-text">Leads Status</span>
+                    </div>
+                </div>
+                <div class="ecg-container">
+                    <canvas id="ecgChart"></canvas>
+                </div>
+                <div class="ecg-info">
+                    <div class="ecg-value">
+                        <span>Current Value:</span>
+                        <strong id="ecgValue">--</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Device Info Card -->
+            <div class="card info-card">
+                <div class="card-header">
+                    <h2>Device Information</h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+                        <line x1="12" y1="18" x2="12.01" y2="18"/>
+                    </svg>
+                </div>
+                <div class="info-list">
+                    <div class="info-item">
+                        <span class="info-label">Device ID:</span>
+                        <span class="info-value" id="deviceId">ESP32_HEALTH_001</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Last Update:</span>
+                        <span class="info-value" id="lastUpdate">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Data Points:</span>
+                        <span class="info-value" id="dataPoints">0</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="dashboard-footer">
+            <p>ESP32 Health Monitor © 2026 | Data updates every 5 seconds</p>
+        </footer>
+    </div>
+
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

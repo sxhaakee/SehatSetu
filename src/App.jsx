@@ -49,6 +49,7 @@ function App() {
   const [recentCheckups, setRecentCheckups] = useState([]);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [selectedCheckupPatient, setSelectedCheckupPatient] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Form states
   const [newPatient, setNewPatient] = useState({ name: '', age: '', village: '' });
@@ -91,18 +92,38 @@ function App() {
     }
   };
 
-  const handleSaveCheckup = async () => {
-    if (!selectedCheckupPatient) return alert("Please select a patient");
 
+  const handleSaveCheckup = async () => {
+    // Validation
+    if (!selectedCheckupPatient) {
+      alert("⚠️ Please select a patient first!\n\nGo to the 'Patients' tab and click 'Start Check-up' on a patient.");
+      return;
+    }
+
+    if (!checkupData.systolic || !checkupData.diastolic) {
+      alert("⚠️ Blood Pressure is required!\n\nPlease enter both Systolic and Diastolic values.");
+      return;
+    }
+
+    setIsSaving(true);
     try {
+      console.log("Saving checkup for:", selectedCheckupPatient.name);
+
+      // Save checkup record
       const docRef = await addDoc(collection(db, "checkups"), {
         patientId: selectedCheckupPatient.id,
         patientName: selectedCheckupPatient.name,
         village: selectedCheckupPatient.village,
-        ...checkupData,
+        systolic: checkupData.systolic,
+        diastolic: checkupData.diastolic,
+        sugar: checkupData.sugar || "N/A",
+        weight: checkupData.weight || "N/A",
+        notes: checkupData.notes || "",
         bp: `${checkupData.systolic}/${checkupData.diastolic}`,
         timestamp: serverTimestamp()
       });
+
+      console.log("Checkup saved with ID:", docRef.id);
 
       // Update patient's last checkup info
       const patientRef = doc(db, "patients", selectedCheckupPatient.id);
@@ -112,11 +133,20 @@ function App() {
         status: parseInt(checkupData.systolic) > 140 ? "High Risk" : "Stable"
       });
 
+      console.log("Patient record updated");
+
+      // Success feedback
+      alert(`✅ Check-up saved successfully!\n\nPatient: ${selectedCheckupPatient.name}\nBP: ${checkupData.systolic}/${checkupData.diastolic}`);
+
+      // Reset form
       setCheckupData({ systolic: '', diastolic: '', sugar: '', weight: '', notes: '' });
       setSelectedCheckupPatient(null);
       setActiveTab('dashboard');
     } catch (error) {
       console.error("Error saving checkup:", error);
+      alert(`❌ Error saving check-up!\n\n${error.message}\n\nPlease check:\n1. Your internet connection\n2. Firebase setup (see FIREBASE_SETUP.md)\n3. Browser console for details`);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -433,9 +463,23 @@ function App() {
                   </div>
                 </div>
 
+
                 <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
-                  <button className="btn-primary" style={{ flex: 1, justifyContent: 'center' }} onClick={handleSaveCheckup}>Save Check-up</button>
-                  <button style={{ background: 'var(--background)', border: '1px solid var(--border)', flex: 1, justifyContent: 'center' }} onClick={() => setActiveTab('dashboard')}>Cancel</button>
+                  <button
+                    className="btn-primary"
+                    style={{ flex: 1, justifyContent: 'center', opacity: isSaving ? 0.6 : 1, cursor: isSaving ? 'not-allowed' : 'pointer' }}
+                    onClick={handleSaveCheckup}
+                    disabled={isSaving}
+                  >
+                    {isSaving ? '💾 Saving...' : '💾 Save Check-up'}
+                  </button>
+                  <button
+                    style={{ background: 'var(--background)', border: '1px solid var(--border)', flex: 1, justifyContent: 'center' }}
+                    onClick={() => setActiveTab('dashboard')}
+                    disabled={isSaving}
+                  >
+                    Cancel
+                  </button>
                 </div>
               </div>
             </motion.div>
