@@ -5,6 +5,7 @@ import { db } from '../config/firebase';
 import type { User, CheckupFormData, Checkup } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { calculateAge } from '../lib/utils';
+import { fetchLatestESP32Data, celsiusToFahrenheit, isDataRecent } from '../services/esp32Service';
 
 interface InputField {
     label: string;
@@ -46,6 +47,8 @@ export default function AshaDashboard() {
     });
     const [success, setSuccess] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [loadingESP32, setLoadingESP32] = useState(false);
+    const [esp32LastRead, setEsp32LastRead] = useState<Date | null>(null);
 
     const commonSymptoms = ['Fever', 'Cough', 'Headache', 'Body Pain', 'Weakness', 'Dizziness', 'Nausea', 'Shortness of Breath', 'Chills', 'Sore Throat'];
 
@@ -178,6 +181,52 @@ export default function AshaDashboard() {
             alert('Failed to submit checkup');
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleReadLiveData = async () => {
+        setLoadingESP32(true);
+        try {
+            const data = await fetchLatestESP32Data();
+
+            if (data) {
+                // Check if data is recent (within last 2 minutes)
+                if (!isDataRecent(data.timestamp)) {
+                    const confirm = window.confirm(
+                        'Sensor data is older than 2 minutes. The patient may not be wearing the sensors. Do you want to use this data anyway?'
+                    );
+                    if (!confirm) {
+                        setLoadingESP32(false);
+                        return;
+                    }
+                }
+
+                // Convert temperature from Celsius to Fahrenheit for the form
+                const tempF = celsiusToFahrenheit(data.temperature);
+
+                // Auto-fill the form with ESP32 data
+                setFormData(prev => ({
+                    ...prev,
+                    vitalSigns: {
+                        ...prev.vitalSigns,
+                        heartRate: data.heartRate,
+                        oxygenLevel: data.spO2,
+                        temperature: tempF,
+                    }
+                }));
+
+                setEsp32LastRead(new Date(data.timestamp));
+
+                // Show success feedback
+                alert(`✅ Live data loaded!\n\nHeart Rate: ${data.heartRate} BPM\nSpO2: ${data.spO2}%\nTemperature: ${tempF}°F`);
+            } else {
+                alert('⚠️ No sensor data available.\n\nPlease ensure:\n- ESP32 is powered on\n- Sensors are connected\n- Firebase is syncing');
+            }
+        } catch (error) {
+            console.error('Error fetching ESP32 data:', error);
+            alert('❌ Failed to read sensor data.\n\nPlease check your connection and try again.');
+        } finally {
+            setLoadingESP32(false);
         }
     };
 
@@ -351,10 +400,32 @@ export default function AshaDashboard() {
                                 {/* Vitals Section */}
                                 <div className="lg:col-span-7 space-y-6">
                                     <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/40 border border-slate-100">
-                                        <div className="flex items-center gap-3 mb-6">
-                                            <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl">🩺</div>
-                                            <h3 className="text-xl font-black text-slate-800">Diagnostics</h3>
+                                        <div className="flex items-center justify-between mb-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl">🩺</div>
+                                                <h3 className="text-xl font-black text-slate-800">Diagnostics</h3>
+                                            </div>
+
+                                            {/* ESP32 Read Live Data Button */}
+                                            <button
+                                                type="button"
+                                                onClick={handleReadLiveData}
+                                                disabled={loadingESP32}
+                                                className="flex items-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 font-bold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md"
+                                            >
+                                                <span className="text-lg">{loadingESP32 ? '⏳' : '📡'}</span>
+                                                {loadingESP32 ? 'Reading...' : 'Read Live Data'}
+                                            </button>
                                         </div>
+
+                                        {/* Show last reading timestamp */}
+                                        {esp32LastRead && (
+                                            <div className="mb-4 px-3 py-2 bg-emerald-50 rounded-xl">
+                                                <p className="text-xs font-bold text-emerald-600">
+                                                    📊 Last sensor reading: {esp32LastRead.toLocaleTimeString()} ({esp32LastRead.toLocaleDateString()})
+                                                </p>
+                                            </div>
+                                        )}
 
                                         <div className="grid grid-cols-2 gap-4">
                                             {[

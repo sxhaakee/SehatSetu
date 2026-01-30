@@ -1,250 +1,247 @@
-\u003c!DOCTYPE html\u003e
-\u003chtml lang="en"\u003e
-\u003chead\u003e
-\u003cmeta charset="UTF-8"\u003e
-\u003cmeta name="viewport" content="width=device-width, initial-scale=1.0"\u003e
-\u003ctitle\u003eHealth Monitor - Live Vitals\u003c/title\u003e
+<!DOCTYPE html>
+<html lang="en">
 
-\u003c!-- Firebase SDK --\u003e
-\u003cscript src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"\u003e\u003c/script\u003e
-\u003cscript src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"\u003e\u003c/script\u003e
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Monitor - Live Vitals</title>
 
-\u003c!-- Chart.js --\u003e
-\u003cscript src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"\u003e\u003c/script\u003e
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 
-\u003c!-- Google Fonts --\u003e
-\u003clink href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700\u0026display=swap"
-rel="stylesheet"\u003e
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
-\u003cstyle\u003e
-* {
-margin: 0;
-padding: 0;
-box-sizing: border-box;
-}
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-body {
-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-min-height: 100vh;
-padding: 2rem;
-}
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-.container {
-max-width: 1200px;
-margin: 0 auto;
-}
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f8fafb;
+            min-height: 100vh;
+            padding: 2rem;
+        }
 
-.header {
-text-align: center;
-color: white;
-margin-bottom: 3rem;
-}
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
 
-.header h1 {
-font-size: 2.5rem;
-font-weight: 700;
-margin-bottom: 0.5rem;
-}
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
 
-.header p {
-font-size: 1rem;
-opacity: 0.9;
-}
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+        }
 
-.status-badge {
-display: inline-flex;
-align-items: center;
-gap: 0.5rem;
-background: rgba(255, 255, 255, 0.2);
-padding: 0.5rem 1rem;
-border-radius: 2rem;
-margin-top: 1rem;
-}
+        .header p {
+            font-size: 1rem;
+            color: #64748b;
+        }
 
-.status-dot {
-width: 8px;
-height: 8px;
-border-radius: 50%;
-background: #10b981;
-animation: pulse 2s ease-in-out infinite;
-}
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #d1fae5;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            margin-top: 1rem;
+            color: #065f46;
+            font-weight: 500;
+        }
 
-@keyframes pulse {
-0%, 100% { opacity: 1; }
-50% { opacity: 0.5; }
-}
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s ease-in-out infinite;
+        }
 
-.grid {
-display: grid;
-grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-gap: 1.5rem;
-margin-bottom: 1.5rem;
-}
+        @keyframes pulse {
 
-.card {
-background: white;
-border-radius: 1rem;
-padding: 2rem;
-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-transition: transform 0.2s, box-shadow 0.2s;
-}
+            0%,
+            100% {
+                opacity: 1;
+            }
 
-.card:hover {
-transform: translateY(-4px);
-box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
-}
+            50% {
+                opacity: 0.5;
+            }
+        }
 
-.card-title {
-font-size: 0.875rem;
-font-weight: 600;
-color: #6b7280;
-text-transform: uppercase;
-letter-spacing: 0.05em;
-margin-bottom: 1rem;
-}
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
 
-.value-display {
-display: flex;
-align-items: baseline;
-gap: 0.5rem;
-margin-bottom: 0.75rem;
-}
+        .card {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
 
-.value {
-font-size: 3rem;
-font-weight: 700;
-color: #111827;
-line-height: 1;
-}
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+            border-color: #10b981;
+        }
 
-.unit {
-font-size: 1.25rem;
-font-weight: 500;
-color: #6b7280;
-}
+        .card-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #10b981;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+        }
 
-.status {
-display: inline-block;
-padding: 0.25rem 0.75rem;
-border-radius: 1rem;
-font-size: 0.75rem;
-font-weight: 600;
-}
+        .value-display {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
 
-.status.normal {
-background: #d1fae5;
-color: #065f46;
-}
+        .value {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #10b981;
+            line-height: 1;
+        }
 
-.status.warning {
-background: #fef3c7;
-color: #92400e;
-}
+        .unit {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #64748b;
+        }
 
-.chart-container {
-margin-top: 1.5rem;
-height: 120px;
-}
+        .status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
 
-.ecg-card {
-grid-column: 1 / -1;
-}
+        .status.normal {
+            background: #d1fae5;
+            color: #065f46;
+        }
 
-.ecg-container {
-height: 250px;
-margin-top: 1.5rem;
-}
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
 
-.footer {
-text-align: center;
-color: white;
-opacity: 0.8;
-margin-top: 2rem;
-font-size: 0.875rem;
-}
+        .chart-container {
+            margin-top: 1.5rem;
+            height: 120px;
+        }
 
-/* Heart Rate specific color */
-.card:nth-child(1) .value {
-color: #ef4444;
-}
+        .ecg-card {
+            grid-column: 1 / -1;
+        }
 
-/* SpO2 specific color */
-.card:nth-child(2) .value {
-color: #3b82f6;
-}
+        .ecg-container {
+            height: 250px;
+            margin-top: 1.5rem;
+        }
 
-/* Temperature specific color */
-.card:nth-child(3) .value {
-color: #f59e0b;
-}
-\u003c/style\u003e
-\u003c/head\u003e
-\u003cbody\u003e
-\u003cdiv class="container"\u003e
-\u003cheader class="header"\u003e
-\u003ch1\u003eHealth Monitor\u003c/h1\u003e
-\u003cp\u003eLive vital signs from ESP32 sensors\u003c/p\u003e
-\u003cdiv class="status-badge" id="connectionStatus"\u003e
-\u003cspan class="status-dot"\u003e\u003c/span\u003e
-\u003cspan\u003eConnected\u003c/span\u003e
-\u003c/div\u003e
-\u003c/header\u003e
+        .footer {
+            text-align: center;
+            color: #64748b;
+            margin-top: 2rem;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
 
-\u003cdiv class="grid"\u003e
-\u003c!-- Heart Rate --\u003e
-\u003cdiv class="card"\u003e
-\u003cdiv class="card-title"\u003eHeart Rate\u003c/div\u003e
-\u003cdiv class="value-display"\u003e
-\u003cdiv class="value" id="heartRate"\u003e--\u003c/div\u003e
-\u003cdiv class="unit"\u003eBPM\u003c/div\u003e
-\u003c/div\u003e
-\u003cdiv class="status normal" id="heartRateStatus"\u003eNormal\u003c/div\u003e
-\u003cdiv class="chart-container"\u003e
-\u003ccanvas id="heartRateChart"\u003e\u003c/canvas\u003e
-\u003c/div\u003e
-\u003c/div\u003e
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Health Monitor</h1>
+            <p>Live vital signs from ESP32 sensors</p>
+            <div class="status-badge" id="connectionStatus">
+                <span class="status-dot"></span>
+                <span>Connected</span>
+            </div>
+        </header>
 
-\u003c!-- Blood Oxygen --\u003e
-\u003cdiv class="card"\u003e
-\u003cdiv class="card-title"\u003eBlood Oxygen\u003c/div\u003e
-\u003cdiv class="value-display"\u003e
-\u003cdiv class="value" id="spO2"\u003e--\u003c/div\u003e
-\u003cdiv class="unit"\u003e%\u003c/div\u003e
-\u003c/div\u003e
-\u003cdiv class="status normal" id="spO2Status"\u003eNormal\u003c/div\u003e
-\u003cdiv class="chart-container"\u003e
-\u003ccanvas id="spO2Chart"\u003e\u003c/canvas\u003e
-\u003c/div\u003e
-\u003c/div\u003e
+        <div class="grid">
+            <!-- Heart Rate -->
+            <div class="card">
+                <div class="card-title">Heart Rate</div>
+                <div class="value-display">
+                    <div class="value" id="heartRate">--</div>
+                    <div class="unit">BPM</div>
+                </div>
+                <div class="status normal" id="heartRateStatus">Normal</div>
+                <div class="chart-container">
+                    <canvas id="heartRateChart"></canvas>
+                </div>
+            </div>
 
-\u003c!-- Temperature --\u003e
-\u003cdiv class="card"\u003e
-\u003cdiv class="card-title"\u003eTemperature\u003c/div\u003e
-\u003cdiv class="value-display"\u003e
-\u003cdiv class="value" id="temperature"\u003e--\u003c/div\u003e
-\u003cdiv class="unit"\u003e°C\u003c/div\u003e
-\u003c/div\u003e
-\u003cdiv class="status normal" id="temperatureStatus"\u003eNormal\u003c/div\u003e
-\u003cdiv class="chart-container"\u003e
-\u003ccanvas id="temperatureChart"\u003e\u003c/canvas\u003e
-\u003c/div\u003e
-\u003c/div\u003e
-\u003c/div\u003e
+            <!-- Blood Oxygen -->
+            <div class="card">
+                <div class="card-title">Blood Oxygen</div>
+                <div class="value-display">
+                    <div class="value" id="spO2">--</div>
+                    <div class="unit">%</div>
+                </div>
+                <div class="status normal" id="spO2Status">Normal</div>
+                <div class="chart-container">
+                    <canvas id="spO2Chart"></canvas>
+                </div>
+            </div>
 
-\u003c!-- ECG Waveform --\u003e
-\u003cdiv class="card ecg-card"\u003e
-\u003cdiv class="card-title"\u003eECG Waveform\u003c/div\u003e
-\u003cdiv class="ecg-container"\u003e
-\u003ccanvas id="ecgChart"\u003e\u003c/canvas\u003e
-\u003c/div\u003e
-\u003c/div\u003e
+            <!-- Temperature -->
+            <div class="card">
+                <div class="card-title">Temperature</div>
+                <div class="value-display">
+                    <div class="value" id="temperature">--</div>
+                    <div class="unit">°C</div>
+                </div>
+                <div class="status normal" id="temperatureStatus">Normal</div>
+                <div class="chart-container">
+                    <canvas id="temperatureChart"></canvas>
+                </div>
+            </div>
+        </div>
 
-\u003cfooter class="footer"\u003e
-ESP32 Health Monitor © 2026 | Real-time updates
-\u003c/footer\u003e
-\u003c/div\u003e
+        <!-- ECG Waveform -->
+        <div class="card ecg-card">
+            <div class="card-title">ECG Waveform</div>
+            <div class="ecg-container">
+                <canvas id="ecgChart"></canvas>
+            </div>
+        </div>
 
-\u003cscript src="js/dashboard.js"\u003e\u003c/script\u003e
-\u003c/body\u003e
-\u003c/html\u003e
+        <footer class="footer">
+            ESP32 Health Monitor © 2026 | Real-time updates
+        </footer>
+    </div>
+
+    <script src="js/dashboard.js"></script>
+</body>
+
+</html>
