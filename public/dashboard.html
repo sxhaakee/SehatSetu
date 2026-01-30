@@ -1,212 +1,250 @@
-<!DOCTYPE html>
-<html lang="en">
+\u003c!DOCTYPE html\u003e
+\u003chtml lang="en"\u003e
+\u003chead\u003e
+\u003cmeta charset="UTF-8"\u003e
+\u003cmeta name="viewport" content="width=device-width, initial-scale=1.0"\u003e
+\u003ctitle\u003eHealth Monitor - Live Vitals\u003c/title\u003e
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Health Monitor Dashboard - Real-time Sensor Data</title>
-    <meta name="description"
-        content="Real-time health monitoring dashboard displaying heart rate, SpO2, ECG, temperature, and humidity data from ESP32 sensors">
+\u003c!-- Firebase SDK --\u003e
+\u003cscript src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"\u003e\u003c/script\u003e
+\u003cscript src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"\u003e\u003c/script\u003e
 
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+\u003c!-- Chart.js --\u003e
+\u003cscript src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"\u003e\u003c/script\u003e
 
-    <!-- Chart.js for data visualization -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+\u003c!-- Google Fonts --\u003e
+\u003clink href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700\u0026display=swap"
+rel="stylesheet"\u003e
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+\u003cstyle\u003e
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+}
 
-    <link rel="stylesheet" href="css/dashboard.css">
-    <link rel="stylesheet" href="css/ai-assistant.css">
-</head>
+body {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+min-height: 100vh;
+padding: 2rem;
+}
 
-<body>
-    <div class="container">
-        <!-- Header -->
-        <header class="dashboard-header">
-            <div class="header-content">
-                <div class="header-left">
-                    <div class="pulse-icon">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h1>Health Monitor Dashboard</h1>
-                        <p class="subtitle">Real-time Sensor Data from ESP32</p>
-                    </div>
-                </div>
-                <div class="connection-status" id="connectionStatus">
-                    <span class="status-dot"></span>
-                    <span class="status-text">Connecting...</span>
-                </div>
-            </div>
-        </header>
+.container {
+max-width: 1200px;
+margin: 0 auto;
+}
 
-        <!-- Main Dashboard Grid -->
-        <main class="dashboard-grid">
-            <!-- Heart Rate Card -->
-            <div class="card vital-card">
-                <div class="card-header">
-                    <h2>Heart Rate</h2>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path
-                            d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                    </svg>
-                </div>
-                <div class="vital-display">
-                    <div class="vital-value" id="heartRate">--</div>
-                    <div class="vital-unit">BPM</div>
-                </div>
-                <div class="vital-status" id="heartRateStatus">Waiting for data...</div>
-                <canvas id="heartRateChart"></canvas>
-            </div>
+.header {
+text-align: center;
+color: white;
+margin-bottom: 3rem;
+}
 
-            <!-- SpO2 Card -->
-            <div class="card vital-card">
-                <div class="card-header">
-                    <h2>Blood Oxygen</h2>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 6v6l4 2" />
-                    </svg>
-                </div>
-                <div class="vital-display">
-                    <div class="vital-value" id="spO2">--</div>
-                    <div class="vital-unit">%</div>
-                </div>
-                <div class="vital-status" id="spO2Status">Waiting for data...</div>
-                <canvas id="spO2Chart"></canvas>
-            </div>
+.header h1 {
+font-size: 2.5rem;
+font-weight: 700;
+margin-bottom: 0.5rem;
+}
 
-            <!-- Temperature Card -->
-            <div class="card vital-card">
-                <div class="card-header">
-                    <h2>Temperature</h2>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
-                    </svg>
-                </div>
-                <div class="vital-display">
-                    <div class="vital-value" id="temperature">--</div>
-                    <div class="vital-unit">°C</div>
-                </div>
-                <div class="vital-status" id="temperatureStatus">Waiting for data...</div>
-                <canvas id="temperatureChart"></canvas>
-            </div>
+.header p {
+font-size: 1rem;
+opacity: 0.9;
+}
 
-            <!-- Humidity Card -->
-            <div class="card vital-card">
-                <div class="card-header">
-                    <h2>Humidity</h2>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-                    </svg>
-                </div>
-                <div class="vital-display">
-                    <div class="vital-value" id="humidity">--</div>
-                    <div class="vital-unit">%</div>
-                </div>
-                <div class="vital-status" id="humidityStatus">Waiting for data...</div>
-                <canvas id="humidityChart"></canvas>
-            </div>
+.status-badge {
+display: inline-flex;
+align-items: center;
+gap: 0.5rem;
+background: rgba(255, 255, 255, 0.2);
+padding: 0.5rem 1rem;
+border-radius: 2rem;
+margin-top: 1rem;
+}
 
-            <!-- ECG Waveform Card (Full Width) -->
-            <div class="card ecg-card">
-                <div class="card-header">
-                    <h2>ECG Waveform (AD8232)</h2>
-                    <div class="ecg-status" id="ecgLeadsStatus">
-                        <span class="status-indicator"></span>
-                        <span class="status-text">Leads Status</span>
-                    </div>
-                </div>
-                <div class="ecg-container">
-                    <canvas id="ecgChart"></canvas>
-                </div>
-                <div class="ecg-info">
-                    <div class="ecg-value">
-                        <span>Current Value:</span>
-                        <strong id="ecgValue">--</strong>
-                    </div>
-                </div>
-            </div>
+.status-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: #10b981;
+animation: pulse 2s ease-in-out infinite;
+}
 
-            <!-- Device Info Card -->
-            <div class="card info-card">
-                <div class="card-header">
-                    <h2>Device Information</h2>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
-                        <line x1="12" y1="18" x2="12.01" y2="18" />
-                    </svg>
-                </div>
-                <div class="info-list">
-                    <div class="info-item">
-                        <span class="info-label">Device ID:</span>
-                        <span class="info-value" id="deviceId">ESP32_HEALTH_001</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Last Update:</span>
-                        <span class="info-value" id="lastUpdate">--</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-label">Data Points:</span>
-                        <span class="info-value" id="dataPoints">0</span>
-                    </div>
-                </div>
-            </div>
-        </main>
+@keyframes pulse {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.5; }
+}
 
-        <!-- AI Health Assistant -->
-        <button class="ai-fab" id="aiFab" title="AI Health Assistant">
-            🤖
-        </button>
+.grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+gap: 1.5rem;
+margin-bottom: 1.5rem;
+}
 
-        <div class="ai-assistant-panel minimized" id="aiPanel">
-            <div class="ai-header" id="aiHeader">
-                <h3>
-                    <span class="ai-icon">🤖</span>
-                    AI Health Assistant
-                </h3>
-                <div class="ai-controls">
-                    <button class="ai-btn" id="clearChat" title="Clear chat">🗑️</button>
-                    <button class="ai-btn" id="togglePanel" title="Minimize">−</button>
-                </div>
-            </div>
+.card {
+background: white;
+border-radius: 1rem;
+padding: 2rem;
+box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+transition: transform 0.2s, box-shadow 0.2s;
+}
 
-            <div class="ai-chat-container" id="aiChatContainer">
-                <div class="ai-message ai">
-                    <div class="ai-message-avatar">🤖</div>
-                    <div class="ai-message-content">
-                        Hello! I'm your AI health assistant. I can help analyze your vitals, answer health questions,
-                        and provide wellness tips. How can I help you today?
-                    </div>
-                </div>
-            </div>
+.card:hover {
+transform: translateY(-4px);
+box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+}
 
-            <div class="ai-input-container">
-                <input type="text" class="ai-input" id="aiInput" placeholder="Ask me about your health..."
-                    autocomplete="off" />
-                <button class="ai-send-btn" id="aiSendBtn">
-                    Send
-                </button>
-            </div>
-        </div>
+.card-title {
+font-size: 0.875rem;
+font-weight: 600;
+color: #6b7280;
+text-transform: uppercase;
+letter-spacing: 0.05em;
+margin-bottom: 1rem;
+}
 
-        <!-- Footer -->
-        <footer class="dashboard-footer">
-            <p>ESP32 Health Monitor © 2026 | Data updates every 5 seconds</p>
-        </footer>
-    </div>
+.value-display {
+display: flex;
+align-items: baseline;
+gap: 0.5rem;
+margin-bottom: 0.75rem;
+}
 
-    <script src="js/ai-assistant.js"></script>
-    <script src="js/dashboard.js"></script>
-    <script src="js/ai-dashboard-integration.js"></script>
-</body>
+.value {
+font-size: 3rem;
+font-weight: 700;
+color: #111827;
+line-height: 1;
+}
 
-</html>
+.unit {
+font-size: 1.25rem;
+font-weight: 500;
+color: #6b7280;
+}
+
+.status {
+display: inline-block;
+padding: 0.25rem 0.75rem;
+border-radius: 1rem;
+font-size: 0.75rem;
+font-weight: 600;
+}
+
+.status.normal {
+background: #d1fae5;
+color: #065f46;
+}
+
+.status.warning {
+background: #fef3c7;
+color: #92400e;
+}
+
+.chart-container {
+margin-top: 1.5rem;
+height: 120px;
+}
+
+.ecg-card {
+grid-column: 1 / -1;
+}
+
+.ecg-container {
+height: 250px;
+margin-top: 1.5rem;
+}
+
+.footer {
+text-align: center;
+color: white;
+opacity: 0.8;
+margin-top: 2rem;
+font-size: 0.875rem;
+}
+
+/* Heart Rate specific color */
+.card:nth-child(1) .value {
+color: #ef4444;
+}
+
+/* SpO2 specific color */
+.card:nth-child(2) .value {
+color: #3b82f6;
+}
+
+/* Temperature specific color */
+.card:nth-child(3) .value {
+color: #f59e0b;
+}
+\u003c/style\u003e
+\u003c/head\u003e
+\u003cbody\u003e
+\u003cdiv class="container"\u003e
+\u003cheader class="header"\u003e
+\u003ch1\u003eHealth Monitor\u003c/h1\u003e
+\u003cp\u003eLive vital signs from ESP32 sensors\u003c/p\u003e
+\u003cdiv class="status-badge" id="connectionStatus"\u003e
+\u003cspan class="status-dot"\u003e\u003c/span\u003e
+\u003cspan\u003eConnected\u003c/span\u003e
+\u003c/div\u003e
+\u003c/header\u003e
+
+\u003cdiv class="grid"\u003e
+\u003c!-- Heart Rate --\u003e
+\u003cdiv class="card"\u003e
+\u003cdiv class="card-title"\u003eHeart Rate\u003c/div\u003e
+\u003cdiv class="value-display"\u003e
+\u003cdiv class="value" id="heartRate"\u003e--\u003c/div\u003e
+\u003cdiv class="unit"\u003eBPM\u003c/div\u003e
+\u003c/div\u003e
+\u003cdiv class="status normal" id="heartRateStatus"\u003eNormal\u003c/div\u003e
+\u003cdiv class="chart-container"\u003e
+\u003ccanvas id="heartRateChart"\u003e\u003c/canvas\u003e
+\u003c/div\u003e
+\u003c/div\u003e
+
+\u003c!-- Blood Oxygen --\u003e
+\u003cdiv class="card"\u003e
+\u003cdiv class="card-title"\u003eBlood Oxygen\u003c/div\u003e
+\u003cdiv class="value-display"\u003e
+\u003cdiv class="value" id="spO2"\u003e--\u003c/div\u003e
+\u003cdiv class="unit"\u003e%\u003c/div\u003e
+\u003c/div\u003e
+\u003cdiv class="status normal" id="spO2Status"\u003eNormal\u003c/div\u003e
+\u003cdiv class="chart-container"\u003e
+\u003ccanvas id="spO2Chart"\u003e\u003c/canvas\u003e
+\u003c/div\u003e
+\u003c/div\u003e
+
+\u003c!-- Temperature --\u003e
+\u003cdiv class="card"\u003e
+\u003cdiv class="card-title"\u003eTemperature\u003c/div\u003e
+\u003cdiv class="value-display"\u003e
+\u003cdiv class="value" id="temperature"\u003e--\u003c/div\u003e
+\u003cdiv class="unit"\u003e°C\u003c/div\u003e
+\u003c/div\u003e
+\u003cdiv class="status normal" id="temperatureStatus"\u003eNormal\u003c/div\u003e
+\u003cdiv class="chart-container"\u003e
+\u003ccanvas id="temperatureChart"\u003e\u003c/canvas\u003e
+\u003c/div\u003e
+\u003c/div\u003e
+\u003c/div\u003e
+
+\u003c!-- ECG Waveform --\u003e
+\u003cdiv class="card ecg-card"\u003e
+\u003cdiv class="card-title"\u003eECG Waveform\u003c/div\u003e
+\u003cdiv class="ecg-container"\u003e
+\u003ccanvas id="ecgChart"\u003e\u003c/canvas\u003e
+\u003c/div\u003e
+\u003c/div\u003e
+
+\u003cfooter class="footer"\u003e
+ESP32 Health Monitor © 2026 | Real-time updates
+\u003c/footer\u003e
+\u003c/div\u003e
+
+\u003cscript src="js/dashboard.js"\u003e\u003c/script\u003e
+\u003c/body\u003e
+\u003c/html\u003e
