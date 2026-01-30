@@ -20,6 +20,18 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
+import { db } from './firebase';
+import {
+  collection,
+  onSnapshot,
+  addDoc,
+  serverTimestamp,
+  query,
+  orderBy,
+  limit,
+  updateDoc,
+  doc
+} from 'firebase/firestore';
 
 // Mock Data for demonstration
 const MOCK_PATIENTS = [
@@ -33,6 +45,80 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPatientCard, setSelectedPatientCard] = useState(null);
+  const [patients, setPatients] = useState([]);
+  const [recentCheckups, setRecentCheckups] = useState([]);
+  const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [selectedCheckupPatient, setSelectedCheckupPatient] = useState(null);
+
+  // Form states
+  const [newPatient, setNewPatient] = useState({ name: '', age: '', village: '' });
+  const [checkupData, setCheckupData] = useState({ systolic: '', diastolic: '', sugar: '', weight: '', notes: '' });
+
+  // Sync Patients
+  useEffect(() => {
+    const q = query(collection(db, "patients"), orderBy("name"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const patientData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setPatients(patientData);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Sync Recent Checkups
+  useEffect(() => {
+    const q = query(collection(db, "checkups"), orderBy("timestamp", "desc"), limit(5));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const checkupData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setRecentCheckups(checkupData);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleRegisterPatient = async (e) => {
+    e.preventDefault();
+    try {
+      await addDoc(collection(db, "patients"), {
+        ...newPatient,
+        status: "Stable",
+        lastCheckup: "New Registration",
+        bp: "N/A",
+        createdAt: serverTimestamp()
+      });
+      setIsRegisterModalOpen(false);
+      setNewPatient({ name: '', age: '', village: '' });
+    } catch (error) {
+      console.error("Error registering patient:", error);
+    }
+  };
+
+  const handleSaveCheckup = async () => {
+    if (!selectedCheckupPatient) return alert("Please select a patient");
+
+    try {
+      const docRef = await addDoc(collection(db, "checkups"), {
+        patientId: selectedCheckupPatient.id,
+        patientName: selectedCheckupPatient.name,
+        village: selectedCheckupPatient.village,
+        ...checkupData,
+        bp: `${checkupData.systolic}/${checkupData.diastolic}`,
+        timestamp: serverTimestamp()
+      });
+
+      // Update patient's last checkup info
+      const patientRef = doc(db, "patients", selectedCheckupPatient.id);
+      await updateDoc(patientRef, {
+        lastCheckup: new Date().toISOString().split('T')[0],
+        bp: `${checkupData.systolic}/${checkupData.diastolic}`,
+        status: parseInt(checkupData.systolic) > 140 ? "High Risk" : "Stable"
+      });
+
+      setCheckupData({ systolic: '', diastolic: '', sugar: '', weight: '', notes: '' });
+      setSelectedCheckupPatient(null);
+      setActiveTab('dashboard');
+    } catch (error) {
+      console.error("Error saving checkup:", error);
+    }
+  };
 
   // Animation variants
   const pageVariants = {
@@ -142,6 +228,9 @@ function App() {
               </div>
               <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>Asha K.</span>
             </div>
+            <button className="btn-primary" onClick={() => setIsRegisterModalOpen(true)}>
+              <PlusCircle size={18} /> Register Patient
+            </button>
           </div>
         </header>
 
@@ -159,22 +248,20 @@ function App() {
                   <button className="btn-primary" style={{ fontSize: '0.875rem' }}>View All <ChevronRight size={16} /></button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {MOCK_PATIENTS.map(p => (
-                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', padding: '1rem', background: 'var(--background)', borderRadius: '12px', gap: '1.5rem' }}>
-                      <div style={{ width: 48, height: 48, background: 'white', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>{p.name[0]}</div>
+                  {recentCheckups.map(c => (
+                    <div key={c.id} style={{ display: 'flex', alignItems: 'center', padding: '1rem', background: 'var(--background)', borderRadius: '12px', gap: '1.5rem' }}>
+                      <div style={{ width: 48, height: 48, background: 'white', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>{c.patientName?.[0] || 'P'}</div>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 600 }}>{p.name}</div>
-                        <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{p.village} • Last check-up: {p.lastCheckup}</div>
+                        <div style={{ fontWeight: 600 }}>{c.patientName}</div>
+                        <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{c.village}</div>
                       </div>
                       <div style={{ fontWeight: 700, textAlign: 'right' }}>
-                        <div>{p.bp}</div>
+                        <div>{c.bp}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>mmHg</div>
                       </div>
-                      <span className={`badge ${p.status === 'High Risk' ? 'badge-error' : p.status === 'Stable' ? 'badge-success' : 'badge-warning'}`}>
-                        {p.status}
-                      </span>
                     </div>
                   ))}
+                  {recentCheckups.length === 0 && <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>No recent check-ups found.</p>}
                 </div>
               </div>
 
@@ -206,7 +293,7 @@ function App() {
               </div>
 
               <div className="grid">
-                {MOCK_PATIENTS.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase())).map(p => (
+                {patients.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase())).map(p => (
                   <motion.div
                     whileHover={{ scale: 1.02 }}
                     key={p.id}
@@ -228,11 +315,14 @@ function App() {
                       </div>
                       <div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Last Visit</div>
-                        <div style={{ fontWeight: 700 }}>Jan 15</div>
+                        <div style={{ fontWeight: 700 }}>{p.lastCheckup}</div>
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <button className="btn-primary" style={{ flex: 1, justifyContent: 'center', fontSize: '0.875rem' }}>View History</button>
+                      <button className="btn-primary" style={{ flex: 1, justifyContent: 'center', fontSize: '0.875rem' }} onClick={() => {
+                        setSelectedCheckupPatient(p);
+                        setActiveTab('checkup');
+                      }}>Start Check-up</button>
                       <button
                         onClick={() => setSelectedPatientCard(p)}
                         style={{ background: 'var(--background)', border: '1px solid var(--border)', padding: '0.5rem' }}
@@ -305,10 +395,15 @@ function App() {
                   <div style={{ width: 64, height: 64, background: 'white', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Search size={32} color="var(--text-muted)" />
                   </div>
-                  <div>
-                    <h3 style={{ margin: 0 }}>Select Patient</h3>
-                    <p style={{ color: 'var(--text-muted)', margin: 0 }}>Search for an existing patient or register a new one</p>
+                  <div style={{ flex: 1 }}>
+                    <h3 style={{ margin: 0 }}>{selectedCheckupPatient ? `Check-up for ${selectedCheckupPatient.name}` : 'Select Patient'}</h3>
+                    <p style={{ color: 'var(--text-muted)', margin: 0 }}>
+                      {selectedCheckupPatient ? `${selectedCheckupPatient.village} • Age: ${selectedCheckupPatient.age}` : 'Start by selecting a patient from the Registry tab'}
+                    </p>
                   </div>
+                  {selectedCheckupPatient && (
+                    <button onClick={() => setSelectedCheckupPatient(null)} style={{ background: 'none', border: 'none', color: '#ef4444' }}>Deselect</button>
+                  )}
                 </div>
 
                 <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
@@ -316,35 +411,99 @@ function App() {
                     <div className="input-group">
                       <label><Heart size={16} inline /> Blood Pressure (mmHg)</label>
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <input type="number" placeholder="Systolic" />
+                        <input type="number" placeholder="Systolic" value={checkupData.systolic} onChange={e => setCheckupData({ ...checkupData, systolic: e.target.value })} />
                         <span style={{ display: 'flex', alignItems: 'center' }}>/</span>
-                        <input type="number" placeholder="Diastolic" />
+                        <input type="number" placeholder="Diastolic" value={checkupData.diastolic} onChange={e => setCheckupData({ ...checkupData, diastolic: e.target.value })} />
                       </div>
                     </div>
                     <div className="input-group">
                       <label><Droplets size={16} inline /> Blood Sugar (mg/dL)</label>
-                      <input type="number" placeholder="Enter reading" />
+                      <input type="number" placeholder="Enter reading" value={checkupData.sugar} onChange={e => setCheckupData({ ...checkupData, sugar: e.target.value })} />
                     </div>
                   </div>
                   <div>
                     <div className="input-group">
                       <label><Scale size={16} inline /> Weight (kg)</label>
-                      <input type="number" placeholder="Enter weight" />
+                      <input type="number" placeholder="Enter weight" value={checkupData.weight} onChange={e => setCheckupData({ ...checkupData, weight: e.target.value })} />
                     </div>
                     <div className="input-group">
                       <label>Additional Notes</label>
-                      <textarea placeholder="Observations..." rows="4" style={{ resize: 'none' }}></textarea>
+                      <textarea placeholder="Observations..." rows="4" style={{ resize: 'none' }} value={checkupData.notes} onChange={e => setCheckupData({ ...checkupData, notes: e.target.value })}></textarea>
                     </div>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
-                  <button className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>Save Check-up</button>
-                  <button style={{ background: 'var(--background)', border: '1px solid var(--border)', flex: 1, justifyContent: 'center' }}>Cancel</button>
+                  <button className="btn-primary" style={{ flex: 1, justifyContent: 'center' }} onClick={handleSaveCheckup}>Save Check-up</button>
+                  <button style={{ background: 'var(--background)', border: '1px solid var(--border)', flex: 1, justifyContent: 'center' }} onClick={() => setActiveTab('dashboard')}>Cancel</button>
                 </div>
               </div>
             </motion.div>
           )}
+
+          {/* Global Register Patient Modal */}
+          <AnimatePresence>
+            {isRegisterModalOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+                onClick={() => setIsRegisterModalOpen(false)}
+              >
+                <motion.div
+                  initial={{ scale: 0.9, y: 20 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.9, y: 20 }}
+                  className="card"
+                  style={{ maxWidth: '500px', width: '100%', background: 'white' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+                    <h2 style={{ margin: 0 }}>Register New Patient</h2>
+                    <button onClick={() => setIsRegisterModalOpen(false)} style={{ background: 'none', border: 'none' }}><X size={24} /></button>
+                  </div>
+
+                  <form onSubmit={handleRegisterPatient}>
+                    <div className="input-group">
+                      <label>Full Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={newPatient.name}
+                        onChange={e => setNewPatient({ ...newPatient, name: e.target.value })}
+                        placeholder="e.g. Ramesh Kumar"
+                      />
+                    </div>
+                    <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: '1rem' }}>
+                      <div className="input-group">
+                        <label>Age</label>
+                        <input
+                          type="number"
+                          required
+                          value={newPatient.age}
+                          onChange={e => setNewPatient({ ...newPatient, age: e.target.value })}
+                        />
+                      </div>
+                      <div className="input-group">
+                        <label>Village</label>
+                        <input
+                          type="text"
+                          required
+                          value={newPatient.village}
+                          onChange={e => setNewPatient({ ...newPatient, village: e.target.value })}
+                          placeholder="e.g. Belma"
+                        />
+                      </div>
+                    </div>
+                    <button type="submit" className="btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}>
+                      Complete Registration
+                    </button>
+                  </form>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </AnimatePresence>
       </main>
     </div>
