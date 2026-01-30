@@ -1,0 +1,20 @@
+{
+    "rules": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "devices": {
+            "$deviceId": {
+                ".read": true,
+                ".write": true,
+                "current": {
+                    ".validate": "newData.hasChildren(['heartRate', 'spO2', 'ecgValue', 'ecgLeadsOff', 'temperature', 'humidity', 'timestamp'])"
+                },
+                "history": {
+                    "$historyId": {
+                        ".validate": "newData.hasChildren(['heartRate', 'spO2', 'ecgValue', 'ecgLeadsOff', 'temperature', 'humidity', 'timestamp'])"
+                    }
+                }
+            }
+        }
+    }
+}
