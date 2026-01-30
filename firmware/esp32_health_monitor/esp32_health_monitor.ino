@@ -87,6 +87,10 @@ void setup() {
   connectWiFi();
   
   Serial.println("\n=================================");
+  if (DEMO_MODE) {
+    Serial.println("⚠️  DEMO MODE ENABLED");
+    Serial.println("Using random safe values for testing");
+  }
   Serial.println("System Ready!");
   Serial.println("=================================\n");
 }
@@ -130,6 +134,14 @@ void connectWiFi() {
 }
 
 void readMAX30102() {
+  if (DEMO_MODE) {
+    // Generate realistic random values for demo/testing
+    sensorData.heartRate = random(60, 100);  // 60-100 BPM (normal range)
+    sensorData.spO2 = random(95, 100);       // 95-100% (normal range)
+    return;
+  }
+  
+  // Real sensor reading code
   long irValue = particleSensor.getIR();
   
   if (irValue > 50000) {
@@ -159,6 +171,22 @@ void readMAX30102() {
 }
 
 void readAD8232() {
+  if (DEMO_MODE) {
+    // Generate realistic ECG waveform for demo/testing
+    static int ecgBase = 2048;  // Midpoint of 0-4095 range
+    static int wavePhase = 0;
+    
+    // Simulate ECG waveform with random variation
+    int variation = random(-300, 300);  // Add some noise
+    sensorData.ecgValue = ecgBase + variation + (sin(wavePhase * 0.1) * 200);
+    sensorData.ecgLeadsOff = false;  // Leads connected in demo mode
+    
+    wavePhase++;
+    if (wavePhase > 62) wavePhase = 0;  // Reset phase for wave pattern
+    return;
+  }
+  
+  // Real sensor reading code
   if ((digitalRead(ECG_LO_PLUS) == 1) || (digitalRead(ECG_LO_MINUS) == 1)) {
     sensorData.ecgLeadsOff = true;
     sensorData.ecgValue = 0;

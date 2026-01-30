@@ -27,6 +27,7 @@
 
 // Device Configuration
 #define DEVICE_ID "ESP32_HEALTH_001"  // Unique identifier for this device
+#define DEMO_MODE true  // Set to true for random safe values (testing without sensors), false for real sensors
 
 // Sensor Pin Definitions
 #define DHT_PIN 4           // DHT11 data pin
