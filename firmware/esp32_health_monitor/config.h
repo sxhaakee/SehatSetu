@@ -15,7 +15,7 @@
 #define WIFI_PASSWORD "StAloysius@04"   // Replace with your WiFi password
 
 // Firebase Configuration
-#define FIREBASE_HOST "https://arogya-31a6e-default-rtdb.asia-southeast1.firebasedatabase.app/"  // Replace with your Firebase project URL (without https://)
+#define FIREBASE_HOST "arogya-31a6e-default-rtdb.asia-southeast1.firebasedatabase.app"  // Domain only (no https:// or trailing /)
 #define FIREBASE_AUTH "VFcB5LY4Mx5Ndz25BLVdAYYU6vvAPvcH9jf0OvAM"            // Replace with your Firebase database secret or legacy token
 
 // Alternative: Use Firebase API Key (Recommended for newer projects)
