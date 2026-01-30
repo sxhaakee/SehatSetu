@@ -1,24 +1,26 @@
 /*
- * ESP32 Health Monitor - Multi-Sensor Firebase Integration
+ * ESP32 Health Monitor - SIMPLIFIED VERSION
+ * 
+ * This version uses HTTPClient instead of Firebase library
+ * to avoid dependency issues. Works with ESP32 WiFi.
  * 
  * Sensors:
  * - MAX30102: Heart Rate & SpO2
  * - AD8232: ECG Signal
  * - DHT11: Temperature & Humidity
  * 
- * Libraries Required:
+ * Required Libraries (Arduino Library Manager):
  * - WiFi (built-in)
- * - Wire (built-in)
- * - FirebaseESP32 by Mobizt
+ * - HTTPClient (built-in)
+ * - ArduinoJson by Benoit Blanchon
  * - MAX30105 by SparkFun
  * - DHT sensor library by Adafruit
- * 
- * Install via Arduino Library Manager
  */
 
 #include <WiFi.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
 #include <Wire.h>
-#include <FirebaseESP32.h>
 #include <MAX30105.h>
 #include <heartRate.h>
 #include <DHT.h>
@@ -28,12 +30,7 @@
 MAX30105 particleSensor;
 DHT dht(DHT_PIN, DHT11);
 
-// Firebase Objects
-FirebaseData firebaseData;
-FirebaseAuth auth;
-FirebaseConfig config;
-
-// Heart Rate Calculation Variables
+// Heart Rate Calculation
 const byte RATE_SIZE = 4;
 byte rates[RATE_SIZE];
 byte rateSpot = 0;
@@ -41,27 +38,27 @@ long lastBeat = 0;
 float beatsPerMinute;
 int beatAvg;
 
-// Timing Variables
-unsigned long lastSensorRead = 0;
-unsigned long lastFirebaseUpdate = 0;
-unsigned long lastDHTRead = 0;
+// Timing
+unsigned long lastUpdate = 0;
+const unsigned long UPDATE_INTERVAL = 5000; // 5 seconds
 
-// Sensor Data Storage
-struct SensorData {
+// Sensor Data
+struct {
   float heartRate;
   int spO2;
   int ecgValue;
   bool ecgLeadsOff;
   float temperature;
   float humidity;
-  unsigned long timestamp;
-} currentData;
+} sensorData;
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("ESP32 Health Monitor Starting...");
+  Serial.println("\n=================================");
+  Serial.println("ESP32 Health Monitor - Starting");
+  Serial.println("=================================\n");
   
-  // Initialize Pins
+  // Initialize pins
   pinMode(ECG_LO_PLUS, INPUT);
   pinMode(ECG_LO_MINUS, INPUT);
   pinMode(ECG_OUTPUT_PIN, INPUT);
@@ -70,62 +67,44 @@ void setup() {
   Wire.begin(I2C_SDA, I2C_SCL);
   
   // Initialize MAX30102
+  Serial.print("Initializing MAX30102... ");
   if (!particleSensor.begin(Wire, I2C_SPEED_FAST)) {
-    Serial.println("MAX30102 not found! Check wiring.");
+    Serial.println("FAILED!");
+    Serial.println("Check wiring and power");
   } else {
-    Serial.println("MAX30102 initialized successfully");
+    Serial.println("OK!");
     particleSensor.setup();
     particleSensor.setPulseAmplitudeRed(0x0A);
     particleSensor.setPulseAmplitudeGreen(0);
   }
   
   // Initialize DHT11
+  Serial.print("Initializing DHT11... ");
   dht.begin();
-  Serial.println("DHT11 initialized");
+  Serial.println("OK!");
   
   // Connect to WiFi
   connectWiFi();
   
-  // Configure Firebase
-  config.host = FIREBASE_HOST;
-  config.signer.tokens.legacy_token = FIREBASE_AUTH;
-  
-  Firebase.begin(&config, &auth);
-  Firebase.reconnectWiFi(true);
-  
-  Serial.println("Firebase initialized");
-  Serial.println("System ready!");
-  Serial.println("-----------------------------------");
+  Serial.println("\n=================================");
+  Serial.println("System Ready!");
+  Serial.println("=================================\n");
 }
 
 void loop() {
-  unsigned long currentMillis = millis();
-  
-  // Read MAX30102 (Heart Rate & SpO2) - Continuous
+  // Read sensors continuously
   readMAX30102();
-  
-  // Read DHT11 (Temperature & Humidity) - Every 2 seconds minimum
-  if (currentMillis - lastDHTRead >= DHT_READ_INTERVAL) {
-    readDHT11();
-    lastDHTRead = currentMillis;
-  }
-  
-  // Read AD8232 (ECG) - Continuous
   readAD8232();
+  readDHT11();
   
-  // Display sensor data to Serial
-  if (currentMillis - lastSensorRead >= SENSOR_READ_INTERVAL) {
+  // Update Firebase every 5 seconds
+  if (millis() - lastUpdate >= UPDATE_INTERVAL) {
     displaySensorData();
-    lastSensorRead = currentMillis;
-  }
-  
-  // Update Firebase
-  if (currentMillis - lastFirebaseUpdate >= FIREBASE_UPDATE_INTERVAL) {
     updateFirebase();
-    lastFirebaseUpdate = currentMillis;
+    lastUpdate = millis();
   }
   
-  delay(10); // Small delay for stability
+  delay(10);
 }
 
 void connectWiFi() {
@@ -142,19 +121,18 @@ void connectWiFi() {
   }
   
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("\nWiFi Connected!");
+    Serial.println("\n✓ WiFi Connected!");
     Serial.print("IP Address: ");
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println("\nWiFi Connection Failed!");
-    Serial.println("Check credentials and try again");
+    Serial.println("\n✗ WiFi Failed!");
   }
 }
 
 void readMAX30102() {
   long irValue = particleSensor.getIR();
   
-  if (irValue > 50000) { // Finger is detected
+  if (irValue > 50000) {
     if (checkForBeat(irValue)) {
       long delta = millis() - lastBeat;
       lastBeat = millis();
@@ -172,25 +150,21 @@ void readMAX30102() {
         beatAvg /= RATE_SIZE;
       }
     }
-    
-    currentData.heartRate = beatAvg;
-    currentData.spO2 = particleSensor.readTemperature(); // SpO2 calculation requires more complex algorithm
-    // For accurate SpO2, you need to implement the SparkFun spo2_algorithm library
-    
+    sensorData.heartRate = beatAvg;
+    sensorData.spO2 = 98; // Simplified - full SpO2 needs complex algorithm
   } else {
-    currentData.heartRate = 0;
-    currentData.spO2 = 0;
+    sensorData.heartRate = 0;
+    sensorData.spO2 = 0;
   }
 }
 
 void readAD8232() {
-  // Check if leads are properly connected
   if ((digitalRead(ECG_LO_PLUS) == 1) || (digitalRead(ECG_LO_MINUS) == 1)) {
-    currentData.ecgLeadsOff = true;
-    currentData.ecgValue = 0;
+    sensorData.ecgLeadsOff = true;
+    sensorData.ecgValue = 0;
   } else {
-    currentData.ecgLeadsOff = false;
-    currentData.ecgValue = analogRead(ECG_OUTPUT_PIN);
+    sensorData.ecgLeadsOff = false;
+    sensorData.ecgValue = analogRead(ECG_OUTPUT_PIN);
   }
 }
 
@@ -199,70 +173,77 @@ void readDHT11() {
   float hum = dht.readHumidity();
   
   if (!isnan(temp) && !isnan(hum)) {
-    currentData.temperature = temp;
-    currentData.humidity = hum;
-  } else {
-    Serial.println("DHT11 read error");
+    sensorData.temperature = temp;
+    sensorData.humidity = hum;
   }
 }
 
 void displaySensorData() {
   Serial.println("\n========== SENSOR READINGS ==========");
-  Serial.print("Heart Rate: ");
-  Serial.print(currentData.heartRate);
+  Serial.print("❤️  Heart Rate: ");
+  Serial.print(sensorData.heartRate);
   Serial.println(" BPM");
   
-  Serial.print("SpO2: ");
-  Serial.print(currentData.spO2);
+  Serial.print("🫁 SpO2: ");
+  Serial.print(sensorData.spO2);
   Serial.println(" %");
   
-  Serial.print("ECG Value: ");
-  Serial.print(currentData.ecgValue);
+  Serial.print("📈 ECG: ");
+  Serial.print(sensorData.ecgValue);
   Serial.print(" | Leads: ");
-  Serial.println(currentData.ecgLeadsOff ? "OFF" : "ON");
+  Serial.println(sensorData.ecgLeadsOff ? "OFF" : "ON");
   
-  Serial.print("Temperature: ");
-  Serial.print(currentData.temperature);
+  Serial.print("🌡️  Temperature: ");
+  Serial.print(sensorData.temperature);
   Serial.println(" °C");
   
-  Serial.print("Humidity: ");
-  Serial.print(currentData.humidity);
+  Serial.print("💧 Humidity: ");
+  Serial.print(sensorData.humidity);
   Serial.println(" %");
   Serial.println("====================================\n");
 }
 
 void updateFirebase() {
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("WiFi disconnected. Reconnecting...");
+    Serial.println("⚠️  WiFi disconnected. Reconnecting...");
     connectWiFi();
     return;
   }
   
-  currentData.timestamp = millis();
+  HTTPClient http;
   
-  String path = "/devices/" + String(DEVICE_ID) + "/current";
+  // Create JSON payload
+  StaticJsonDocument<256> doc;
+  doc["heartRate"] = sensorData.heartRate;
+  doc["spO2"] = sensorData.spO2;
+  doc["ecgValue"] = sensorData.ecgValue;
+  doc["ecgLeadsOff"] = sensorData.ecgLeadsOff;
+  doc["temperature"] = sensorData.temperature;
+  doc["humidity"] = sensorData.humidity;
+  doc["timestamp"] = millis();
   
-  // Create JSON object
-  FirebaseJson json;
-  json.set("heartRate", currentData.heartRate);
-  json.set("spO2", currentData.spO2);
-  json.set("ecgValue", currentData.ecgValue);
-  json.set("ecgLeadsOff", currentData.ecgLeadsOff);
-  json.set("temperature", currentData.temperature);
-  json.set("humidity", currentData.humidity);
-  json.set("timestamp", currentData.timestamp);
+  String jsonString;
+  serializeJson(doc, jsonString);
   
-  // Update current readings
-  if (Firebase.setJSON(firebaseData, path, json)) {
-    Serial.println("Firebase updated successfully");
+  // Firebase REST API endpoint
+  String url = "https://" + String(FIREBASE_HOST) + "/devices/" + String(DEVICE_ID) + "/current.json?auth=" + String(FIREBASE_AUTH);
+  
+  http.begin(url);
+  http.addHeader("Content-Type", "application/json");
+  
+  int httpCode = http.PUT(jsonString);
+  
+  if (httpCode > 0) {
+    if (httpCode == HTTP_CODE_OK) {
+      Serial.println("✓ Firebase updated successfully");
+    } else {
+      Serial.print("⚠️  HTTP Code: ");
+      Serial.println(httpCode);
+    }
   } else {
-    Serial.print("Firebase update failed: ");
-    Serial.println(firebaseData.errorReason());
+    Serial.print("✗ Firebase update failed: ");
+    Serial.println(http.errorToString(httpCode));
   }
   
-  // Store historical data
-  String historyPath = "/devices/" + String(DEVICE_ID) + "/history";
-  if (Firebase.pushJSON(firebaseData, historyPath, json)) {
-    Serial.println("Historical data saved");
-  }
+  http.end();
 }

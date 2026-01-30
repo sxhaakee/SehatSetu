@@ -3,16 +3,15 @@
 // Real-time Firebase Integration
 // ============================================
 
-// Firebase Configuration
-// Replace with your Firebase project credentials
+// Firebase Configuration - Arogya Project
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    databaseURL: "https://YOUR_PROJECT_ID.firebaseio.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyCu6z0GpZOQz-kLo2CJ7fqemickfeB0bLs",
+    authDomain: "arogya-31a6e.firebaseapp.com",
+    databaseURL: "https://arogya-31a6e-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "arogya-31a6e",
+    storageBucket: "arogya-31a6e.appspot.com",
+    messagingSenderId: "548684939340",
+    appId: "1:548684939340:web:a34c235f00a107480234e9"
 };
 
 // Initialize Firebase
@@ -37,6 +36,9 @@ const chartData = {
 let heartRateChart, spO2Chart, temperatureChart, humidityChart, ecgChart;
 let dataPointCount = 0;
 
+// AI Assistant Instance
+let healthAssistant;
+
 // ============================================
 // Initialize Dashboard
 // ============================================
@@ -45,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('Dashboard initializing...');
     initializeCharts();
     setupFirebaseListeners();
+    initializeAIAssistant();
     updateConnectionStatus(true);
 });
 
@@ -232,6 +235,11 @@ function updateDashboard(data) {
     // Update device info
     document.getElementById('lastUpdate').textContent = new Date().toLocaleString();
     document.getElementById('dataPoints').textContent = dataPointCount;
+
+    // Update AI assistant with latest sensor data
+    if (healthAssistant) {
+        healthAssistant.updateSensorData(data);
+    }
 }
 
 // ============================================

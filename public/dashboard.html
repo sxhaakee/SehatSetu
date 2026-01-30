@@ -1,25 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Health Monitor Dashboard - Real-time Sensor Data</title>
-    <meta name="description" content="Real-time health monitoring dashboard displaying heart rate, SpO2, ECG, temperature, and humidity data from ESP32 sensors">
-    
+    <meta name="description"
+        content="Real-time health monitoring dashboard displaying heart rate, SpO2, ECG, temperature, and humidity data from ESP32 sensors">
+
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-    
+
     <!-- Chart.js for data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+
     <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/ai-assistant.css">
 </head>
+
 <body>
     <div class="container">
         <!-- Header -->
@@ -27,8 +31,9 @@
             <div class="header-content">
                 <div class="header-left">
                     <div class="pulse-icon">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
                         </svg>
                     </div>
                     <div>
@@ -50,7 +55,8 @@
                 <div class="card-header">
                     <h2>Heart Rate</h2>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                        <path
+                            d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                     </svg>
                 </div>
                 <div class="vital-display">
@@ -66,8 +72,8 @@
                 <div class="card-header">
                     <h2>Blood Oxygen</h2>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"/>
-                        <path d="M12 6v6l4 2"/>
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 6v6l4 2" />
                     </svg>
                 </div>
                 <div class="vital-display">
@@ -83,7 +89,7 @@
                 <div class="card-header">
                     <h2>Temperature</h2>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+                        <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
                     </svg>
                 </div>
                 <div class="vital-display">
@@ -99,7 +105,7 @@
                 <div class="card-header">
                     <h2>Humidity</h2>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                     </svg>
                 </div>
                 <div class="vital-display">
@@ -135,8 +141,8 @@
                 <div class="card-header">
                     <h2>Device Information</h2>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
-                        <line x1="12" y1="18" x2="12.01" y2="18"/>
+                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
+                        <line x1="12" y1="18" x2="12.01" y2="18" />
                     </svg>
                 </div>
                 <div class="info-list">
@@ -156,12 +162,51 @@
             </div>
         </main>
 
+        <!-- AI Health Assistant -->
+        <button class="ai-fab" id="aiFab" title="AI Health Assistant">
+            🤖
+        </button>
+
+        <div class="ai-assistant-panel minimized" id="aiPanel">
+            <div class="ai-header" id="aiHeader">
+                <h3>
+                    <span class="ai-icon">🤖</span>
+                    AI Health Assistant
+                </h3>
+                <div class="ai-controls">
+                    <button class="ai-btn" id="clearChat" title="Clear chat">🗑️</button>
+                    <button class="ai-btn" id="togglePanel" title="Minimize">−</button>
+                </div>
+            </div>
+
+            <div class="ai-chat-container" id="aiChatContainer">
+                <div class="ai-message ai">
+                    <div class="ai-message-avatar">🤖</div>
+                    <div class="ai-message-content">
+                        Hello! I'm your AI health assistant. I can help analyze your vitals, answer health questions,
+                        and provide wellness tips. How can I help you today?
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-input-container">
+                <input type="text" class="ai-input" id="aiInput" placeholder="Ask me about your health..."
+                    autocomplete="off" />
+                <button class="ai-send-btn" id="aiSendBtn">
+                    Send
+                </button>
+            </div>
+        </div>
+
         <!-- Footer -->
         <footer class="dashboard-footer">
             <p>ESP32 Health Monitor © 2026 | Data updates every 5 seconds</p>
         </footer>
     </div>
 
+    <script src="js/ai-assistant.js"></script>
     <script src="js/dashboard.js"></script>
+    <script src="js/ai-dashboard-integration.js"></script>
 </body>
+
 </html>

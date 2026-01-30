@@ -1,5 +1,8 @@
 /*
- * ESP32 Health Monitor - Configuration File
+ * ESP32 Health Monitor - Configuration File (SIMPLIFIED VERSION)
+ * 
+ * This version uses HTTPClient + ArduinoJson instead of Firebase library
+ * to avoid dependency issues. Much simpler and more reliable!
  * 
  * Replace these values with your own WiFi and Firebase credentials
  */
@@ -8,14 +11,15 @@
 #define CONFIG_H
 
 // WiFi Credentials
-#define WIFI_SSID "YOUR_WIFI_SSID"           // Replace with your WiFi network name
-#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"   // Replace with your WiFi password
+#define WIFI_SSID "SADU04"           // Replace with your WiFi network name
+#define WIFI_PASSWORD "StAloysius@04"   // Replace with your WiFi password
 
 // Firebase Configuration
-#define FIREBASE_HOST "YOUR_PROJECT_ID.firebaseio.com"  // Replace with your Firebase project URL (without https://)
-#define FIREBASE_AUTH "YOUR_DATABASE_SECRET"            // Replace with your Firebase database secret or legacy token
+#define FIREBASE_HOST "https://arogya-31a6e-default-rtdb.asia-southeast1.firebasedatabase.app/"  // Replace with your Firebase project URL (without https://)
+#define FIREBASE_AUTH "VFcB5LY4Mx5Ndz25BLVdAYYU6vvAPvcH9jf0OvAM"            // Replace with your Firebase database secret or legacy token
 
 // Alternative: Use Firebase API Key (Recommended for newer projects)
+
 // #define API_KEY "YOUR_FIREBASE_API_KEY"
 // #define DATABASE_URL "https://YOUR_PROJECT_ID.firebaseio.com"
 // #define USER_EMAIL "YOUR_EMAIL"
