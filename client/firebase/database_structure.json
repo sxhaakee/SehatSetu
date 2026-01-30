@@ -1,0 +1,31 @@
+{
+    "devices": {
+        "ESP32_HEALTH_001": {
+            "current": {
+                "heartRate": 0,
+                "spO2": 0,
+                "ecgValue": 0,
+                "ecgLeadsOff": true,
+                "temperature": 0,
+                "humidity": 0,
+                "timestamp": 0
+            },
+            "history": {
+                "-example1": {
+                    "heartRate": 72,
+                    "spO2": 98,
+                    "ecgValue": 512,
+                    "ecgLeadsOff": false,
+                    "temperature": 25.5,
+                    "humidity": 60,
+                    "timestamp": 1706638800000
+                }
+            },
+            "info": {
+                "deviceName": "ESP32 Health Monitor #1",
+                "location": "Home",
+                "lastSeen": 0
+            }
+        }
+    }
+}
