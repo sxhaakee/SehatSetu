@@ -40,12 +40,12 @@ export interface User {
 // Vital Signs
 export interface VitalSigns {
   bloodPressure: string; // e.g., "120/80"
-  heartRate: number;
-  temperature: number;
-  weight: number;
-  height: number;
-  bmi: number; // Calculated
-  oxygenLevel: number;
+  heartRate: string | number; // Allow string during editing, converted to number on submit
+  temperature: string | number;
+  weight: string | number;
+  height: string | number;
+  bmi: number; // Calculated, always a number
+  oxygenLevel: string | number;
 }
 
 // Checkup Interface
@@ -164,4 +164,5 @@ export interface ConsultationFormData {
   labTests: Omit<LabTest, 'result' | 'date'>[];
   followUpDate?: Date;
   notes: string;
+  uploadedDocs?: string[]; // URLs from Filebase
 }

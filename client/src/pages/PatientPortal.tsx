@@ -6,6 +6,8 @@ import type { Checkup, Consultation } from '../types';
 import { formatDate, calculateAge, getDaysAgo } from '../lib/utils';
 import { motion } from 'framer-motion';
 import EditProfileModal from '../components/EditProfileModal';
+import HealthChatbot from '../components/HealthChatbot';
+import { MessageCircle } from 'lucide-react';
 
 export default function PatientPortal() {
     const { currentUser, logout } = useAuth();
@@ -13,6 +15,7 @@ export default function PatientPortal() {
     const [consultations, setConsultations] = useState<Consultation[]>([]);
     const [loading, setLoading] = useState(true);
     const [showEditProfile, setShowEditProfile] = useState(false);
+    const [showChatbot, setShowChatbot] = useState(false);
 
     useEffect(() => {
         const loadHistory = async () => {
@@ -260,6 +263,36 @@ export default function PatientPortal() {
                     }}
                 />
             )}
+
+            {/* AI Health Chatbot */}
+            {showChatbot && (
+                <HealthChatbot
+                    isOpen={showChatbot}
+                    onClose={() => setShowChatbot(false)}
+                    healthContext={{
+                        checkups: checkups,
+                        patientInfo: {
+                            name: currentUser.personalInfo.fullName,
+                            age: calculateAge(currentUser.personalInfo.dateOfBirth),
+                            gender: currentUser.personalInfo.gender,
+                            bloodGroup: currentUser.personalInfo.bloodGroup
+                        }
+                    }}
+                />
+            )}
+
+            {/* Floating Chatbot Button */}
+            <motion.button
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowChatbot(true)}
+                className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-r from-rose-500 to-pink-600 rounded-full shadow-2xl shadow-rose-500/40 flex items-center justify-center text-white z-50 hover:shadow-3xl transition-all"
+            >
+                <MessageCircle className="w-7 h-7" />
+                <div className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white animate-pulse" />
+            </motion.button>
         </div>
     );
 }

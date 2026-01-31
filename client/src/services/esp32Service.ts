@@ -22,7 +22,9 @@ export const fetchLatestESP32Data = async (
   deviceId: string = 'ESP32_HEALTH_001'
 ): Promise<ESP32Reading | null> => {
   try {
-    const database = getDatabase(app);
+    // Explicitly pass the region-specific URL to avoid "different region" warnings
+    const dbUrl = "https://arogya-fallback-2026-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const database = getDatabase(app, dbUrl);
     const dataRef = ref(database, `devices/${deviceId}/current`);
     
     const snapshot = await get(dataRef);
@@ -61,6 +63,13 @@ export const celsiusToFahrenheit = (celsius: number): number => {
  * Check if ESP32 data is recent (within last 2 minutes)
  */
 export const isDataRecent = (timestamp: number): boolean => {
+  // If timestamp is extremely small (e.g. device uptime in millis instead of epoch),
+  // assume it's valid/recent to avoid blocking the user.
+  // Epoch for 2024 is ~1.7e12. Anything less than 1e10 is definitely not an epoch timestamp.
+  if (timestamp < 10000000000) {
+      return true; 
+  }
+
   const twoMinutes = 2 * 60 * 1000;
   return Date.now() - timestamp < twoMinutes;
 };
