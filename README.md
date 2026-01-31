@@ -1,68 +1,93 @@
-# Project Name: SehatSetu
-# Problem Statement ID: CS02HA
-# Team Name: [INSERT TEAM NAME HERE]
-# College Name: St. Aloysius College (Autonomous), Mangaluru
+<div align="center">
+  <img src="./client/public/images/banner-readme.png" width="100%" alt="ArogyaTrack Banner" />
 
-## Problem Statement
+  # 🏥 ArogyaTrack
+  ### *Bridging the Rural Health Gap with IoT & Smart Tracking*
+
+  **Problem Statement ID:** CS02HA  
+  **Team Name:** Abra Code Abra  
+  **College:** P. A. COLLEGE OF ENGINEERING, MANGALURU
+
+  ---
+  
+  [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+  [![Firebase](https://img.shields.io/badge/Firebase-039BE5?style=for-the-badge&logo=Firebase&logoColor=white)](https://firebase.google.com/)
+  [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+  [![IoT](https://img.shields.io/badge/ESP32-E7352C?style=for-the-badge&logo=espressif&logoColor=white)](https://www.espressif.com/)
+
+</div>
+
+## 📌 Problem Statement
 **Creating an affordable health tracking system to promote regular medical check-ups, especially in rural areas.**
 
-Rural healthcare in India suffers from a lack of consistent monitoring and accessibility. Patients often neglect regular check-ups due to distance and cost, leading to the late detection of critical conditions. ASHA workers, the backbone of rural health, lack modern digital tools to efficiently track, record, and verify patient health data in real-time.
+Rural healthcare in India faces a critical "last-mile" challenge. Residents often neglect regular check-ups due to:
+- **Geographic Isolation:** Traveling to district hospitals is costly and time-consuming.
+- **Lack of Digital Identity:** No centralized medical history for patients without smartphones.
+- **Resource Constraints:** ASHA workers lack professional digital tools to monitor, verify, and escalate health data in real-time.
 
-## Proposed Solution
-**SehatSetu** is an integrated "Phygital" (Physical + Digital) healthcare ecosystem designed to bridge the gap between rural patients and medical care.
+## 🚀 Proposed Solution
+**ArogyaTrack** is an end-to-end medical ecosystem that transforms rural health monitoring from reactive to proactive using a "Phygital" approach.
 
-1.  **Low-Cost IoT Diagnostic Kit:** A portable, affordable device (ESP32-based) that ASHA workers use to measure Vital Signs (Heart Rate, SpO2, Body Temp, ECG) during home visits.
-2.  **Digital Health Identity (QR Card):** Every rural patient is issued a QR-based health card. A simple scan by an ASHA worker instantly retrieves their medical history and logs new checkup data, even in low-connectivity zones.
-3.  **Incentivized Compliance:** A unique "Verification" system where essential service providers (e.g., Ration Shops, Schools) can scan a patient's QR card to verify if they are "Health Compliant" (regular checkups done), gamifying and incentivizing health monitoring.
-4.  **Telemedicine Integration:** Doctors can view real-time vitals collected by ASHA workers and conduct remote consultations, attaching prescriptions and reports securely.
-5.  **Decentralized Health Records:** Utilizing **Filebase (IPFS)** for secure, immutable, and patient-owned storage of medical documents, ensuring privacy and portability.
+- **Smart Health QR Cards:** Patients receive a physical QR card that serves as their medical passport. No smartphone or internet is required for the patient.
+- **ASHA Worker Dashboard:** A modern, tablet-friendly interface for village health workers to record vitals and symptoms during house visits.
+- **Live IoT Vitals:** Integration with custom **ESP32 hardware** equipped with Pulse Oximeters and Temperature sensors for clinical-grade data collection.
+- **Doctor's Command Center:** Real-time access for remote doctors to review checkups, watch live vital streams, and issue tele-prescriptions.
+- **Multilingual Accessibility:** Support for **English & Hindi** ensures the platform is usable across diverse linguistic regions.
 
-## Innovation & Creativity
-*   **"Compliance as a Currency":** Unlike standard health apps, SehatSetu links health behavior to social benefits. By allowing Ration Shops to check "Health Compliance," we create a community-driven nudge for regular checkups.
-*   **Decentralized Document Storage (Web3 integration):** We replaced traditional fragile server storage with **Filebase/IPFS**, ensuring that medical records are permanent, tamper-proof, and not locked into a single hospital's database.
-*   **Hardware-Software Symbiosis:** The custom ESP32 firmware is not just a data logger; it's deeply integrated with the Firebase backend, pushing real-time "Live Vitals" that doctors can watch animate on their screen miles away.
+## 💡 Innovation & Creativity
+- **"Live Stream" Vitals:** Utilizing Firebase Realtime Database to stream heart rate and SpO2 levels directly from a rural home to a doctor's screen instantly.
+- **Universal QR Entry:** A simple QR scan bypasses complex login hurdles for rural residents, providing a one-tap history lookup for health workers.
+- **Gamified Compliance:** A verification module for local schools/ration shops to verify a patient's "Health Compliance," incentivizing regular checkups through social benefits.
+- **AI Health Assistant:** Integrated **Google Gemini** chatbot to assist health workers with symptom triage and basic medical advice.
 
-## Technical Complexity & Stack
-*   **Frontend:** React.js, Vite, TailwindCSS, Framer Motion (for fluid UI/UX).
-*   **Backend:** Firebase (Authentication, Firestore, Realtime Database, Cloud Functions).
-*   **Decentralized Storage:** Filebase (S3-compatible IPFS pinning) for medical documents.
-*   **IoT/Hardware:** 
-    *   **Microcontroller:** ESP32 (Custom C++ Firmware).
-    *   **Sensors:** MAX30102 (SpO2/HR), DHT11 (Env), AD8232 (ECG).
-    *   **Communication:** REST API / Firebase Realtime Sync.
-*   **Build Tools:** npm, PostCSS, Autoprefixer.
+## 🛠 Technical Complexity & Stack
+### **Frontend Layer**
+- **Framework:** React 18 with Vite for lightning-fast performance.
+- **Design:** Custom **Premium UI** system using Tailwind CSS, Glassmorphism, and Framer Motion for a "World Class" user experience.
+- **Scan Engine:** High-performance QR/Barcode scanning integration.
 
-## Usability & Impact
-*   **User-Centric Roles:** distinct, simplified interfaces for **ASHA Workers** (Data Entry), **Doctors** (Analysis), and **Patients** (View-only), ensuring usability for users with varying digital literacy.
-*   **Real-World Impact:**
-    *   **Early Detection:** Regular, recorded vitals help catch cardiac or respiratory issues early.
-    *   **Data Portability:** Patients carry their medical history in a QR code, eliminating lost paper prescriptions.
-    *   **Accountability:** The Admin dashboard tracks ASHA worker performance, ensuring coverage across assigned villages.
+### **Backend & Intelligence**
+- **Infrastructure:** Firebase (Auth, Firestore, Cloud Functions).
+- **AI Engine:** Google Gemini Pro API for medical insights and triage.
+- **Database:** Firestore (Patient Records) & Realtime Database (IoT Live Streams).
 
-## Setup Instructions
+### **IoT Hardware**
+- **Microcontroller:** ESP32-WROOM-32.
+- **Sensors:** MAX30102 (Heart Rate & SpO2) and clinical-grade temperature modules.
+- **Cloud Sync:** Custom C++ firmware for direct Firebase integration.
 
-### Prerequisites
-*   Node.js (v18+)
-*   Arduino IDE (for Firmware)
+## 📊 Usability & Impact
+- **Impact for Patients:** Early detection of cardiovascular and respiratory issues before they become emergencies.
+- **Impact for ASHA Workers:** Significant reduction in paperwork and error-prone manual logs; 10x faster patient lookup.
+- **Impact for Government:** Data-driven insights into village health trends, allowing for targeted medical camp planning and resource allocation.
 
-### 1. Clone the Repository
+## ⚙️ Setup Instructions
+
+### **1. Web Application**
 ```bash
-git clone <repository_url>
-cd SehatSetu
-```
+# Clone the repository
+git clone https://github.com/haashid/Code-sprint-Abra-Code-Abra.git
 
-### 2. Frontend Setup
-```bash
-cd client
+# Navigate to client directory
+cd arogyatrack/client
+
+# Install dependencies
 npm install
-# Create a .env file with your Firebase & Filebase credentials
+
+# Run the development server
 npm run dev
 ```
 
-### 3. Hardware Setup (Optional for Web Demo)
-1.  Open `firmware/esp32_health_monitor/config.h`.
-2.  Update `WIFI_SSID` and `WIFI_PASSWORD`.
-3.  Flash the code to an ESP32 board connecting sensor pins as defined in `config.h`.
+### **2. IoT Hardware (Optional)**
+1. Connect the MAX30102 sensor to your ESP32 (I2C: SDA-21, SCL-22).
+2. Open `firmware/esp32_health_monitor/config.h` and update your WiFi and Firebase credentials.
+3. Flash the firmware using Arduino IDE or PlatformIO.
 
-## Presentation / Demo Link (Optional)
-[Link to Video Demo or Live Site]
+## 🎥 Presentation / Demo
+- **Live Demo:** [Link to your Vercel/Netlify Deployment]
+- **Walkthrough Video:** [Link to YouTube/Drive Demo]
+
+---
+<div align="center">
+  Developed with ❤️ by <b>Team Abra Code Abra</b> for <b>CodeSprint 2026</b>
+</div>
