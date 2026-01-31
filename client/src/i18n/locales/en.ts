@@ -27,7 +27,8 @@ export const en = {
             blood: "BLOOD",
             bp: "BP",
             weight: "WEIGHT",
-            bmi: "BMI"
+            bmi: "BMI",
+            medicalRecord: "Medical Record"
         },
         chatbot: {
             title: "Dr. ArogyaAI",

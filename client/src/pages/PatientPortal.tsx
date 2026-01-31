@@ -249,6 +249,25 @@ export default function PatientPortal() {
                                         <div className="mt-3 flex items-center gap-2 text-xs font-bold text-slate-400">
                                             <span>👨‍⚕️ Dr. {consultation.doctorName}</span>
                                         </div>
+
+                                        {consultation.prescriptionDocUrl && (
+                                            <div className="mt-4 flex flex-wrap gap-2">
+                                                {consultation.prescriptionDocUrl.split(',').map((url, i) => (
+                                                    <a
+                                                        key={i}
+                                                        href={url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="flex items-center gap-2 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl text-[10px] font-bold border border-indigo-100 transition-colors"
+                                                    >
+                                                        <span>📄 {t('common.medicalRecord')} {i + 1}</span>
+                                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                                        </svg>
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             ))}

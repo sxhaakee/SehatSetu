@@ -81,11 +81,16 @@ export default function DoctorDashboard() {
     };
 
     const getVitalTrendData = () => {
-        return checkups.slice(0, 5).reverse().map((checkup, index) => ({
-            name: `Day ${index + 1}`,
-            systolic: parseInt(checkup.vitalSigns.bloodPressure.split('/')[0]),
-            diastolic: parseInt(checkup.vitalSigns.bloodPressure.split('/')[1]),
-        }));
+        return checkups.slice(0, 5).reverse().map((checkup, index) => {
+            const bpParts = checkup.vitalSigns.bloodPressure?.split('/') || [];
+            const systolic = parseInt(bpParts[0]) || 0;
+            const diastolic = parseInt(bpParts[1]) || 0;
+            return {
+                name: `Day ${index + 1}`,
+                systolic,
+                diastolic,
+            };
+        });
     };
 
     if (loading) {
@@ -348,11 +353,11 @@ export default function DoctorDashboard() {
                                                                     </div>
                                                                     <div className="bg-slate-50 p-2 rounded-xl">
                                                                         <div className="text-[9px] text-slate-400 font-bold uppercase">SpO2</div>
-                                                                        <div className="text-xs font-bold text-slate-700">{checkup.vitalSigns.oxygenLevel}%</div>
+                                                                        <div className="text-xs font-bold text-slate-700">{checkup.vitalSigns.oxygenLevel || 0}%</div>
                                                                     </div>
                                                                     <div className="bg-slate-50 p-2 rounded-xl">
                                                                         <div className="text-[9px] text-slate-400 font-bold uppercase">HR</div>
-                                                                        <div className="text-xs font-bold text-slate-700">{checkup.vitalSigns.heartRate}</div>
+                                                                        <div className="text-xs font-bold text-slate-700">{checkup.vitalSigns.heartRate || 0}</div>
                                                                     </div>
                                                                 </div>
 
@@ -391,6 +396,25 @@ export default function DoctorDashboard() {
                                                                                 </li>
                                                                             ))}
                                                                         </ul>
+                                                                    </div>
+                                                                )}
+
+                                                                {consultation.prescriptionDocUrl && (
+                                                                    <div className="mt-3 flex flex-wrap gap-2">
+                                                                        {consultation.prescriptionDocUrl.split(',').map((url, i) => (
+                                                                            <a
+                                                                                key={i}
+                                                                                href={url}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold border border-slate-200 transition-colors"
+                                                                            >
+                                                                                <span>📄 View Doc {i + 1}</span>
+                                                                                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                                                                </svg>
+                                                                            </a>
+                                                                        ))}
                                                                     </div>
                                                                 )}
                                                             </div>

@@ -27,7 +27,8 @@ export const hi = {
             blood: "रक्त",
             bp: "रक्तचाप",
             weight: "वजन",
-            bmi: "बीएमआई"
+            bmi: "बीएमआई",
+            medicalRecord: "चिकित्सा रिकॉर्ड"
         },
         chatbot: {
             title: "डॉ. आरोग्य एआई",

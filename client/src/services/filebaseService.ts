@@ -1,22 +1,30 @@
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 // Initialize S3 Client for Filebase
+const accessKey = import.meta.env.VITE_FILEBASE_ACCESS_KEY;
+const secretKey = import.meta.env.VITE_FILEBASE_SECRET_KEY;
+const bucketName = import.meta.env.VITE_FILEBASE_BUCKET;
+
 const s3Client = new S3Client({
     endpoint: "https://s3.filebase.com",
-    region: "us-east-1", // Filebase uses us-east-1 by default
-    forcePathStyle: true, // Use path-style URLs to avoid CORS issues with virtual-hosted style
+    region: "us-east-1",
+    // Switching to virtual-hosted style (bucket.s3.filebase.com) which is often better for CORS
+    forcePathStyle: false, 
     credentials: {
-        accessKeyId: import.meta.env.VITE_FILEBASE_ACCESS_KEY,
-        secretAccessKey: import.meta.env.VITE_FILEBASE_SECRET_KEY,
+        accessKeyId: accessKey || "missing",
+        secretAccessKey: secretKey || "missing",
     },
 });
 
 export const uploadToFilebase = async (file: File): Promise<string> => {
+    if (!accessKey || !secretKey || !bucketName) {
+        throw new Error("Filebase credentials or bucket name are missing in .env file");
+    }
+
     try {
-        const bucketName = import.meta.env.VITE_FILEBASE_BUCKET;
+        console.log(`Starting upload to Filebase bucket: ${bucketName}...`);
         const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '-')}`;
         
-        // Convert File to Uint8Array to avoid stream issues in browser
         const arrayBuffer = await file.arrayBuffer();
         const fileContent = new Uint8Array(arrayBuffer);
 
@@ -25,20 +33,31 @@ export const uploadToFilebase = async (file: File): Promise<string> => {
             Key: fileName,
             Body: fileContent,
             ContentType: file.type,
-            ContentLength: file.size,
-            ACL: "public-read", // Ensure file is readable via IPFS gateway
+            // Removing ACL: "public-read" because it can trigger preflight blocks.
+            // Ensure your Filebase bucket is set to "Public" in the dashboard.
         });
 
-        await s3Client.send(command);
-
-        // Construct the public URL (using Filebase S3 URL structure)
-        // Alternatively, you can use the IPFS CID if returned, but simple S3 URL is easier for now
-        // Format: https://[bucket].s3.filebase.com/[key]
-        const url = `https://${bucketName}.s3.filebase.com/${fileName}`;
+        const response: any = await s3Client.send(command);
+        console.log("Filebase Upload Success:", response);
         
-        return url;
+        // Attempt to find CID in headers
+        const headers = response?.$metadata?.headers || response?.$metadata?.httpHeaders || {};
+        let cid = headers['x-amz-meta-cid'] || headers['x-amz-meta-cid'.toLowerCase()];
+        
+        // Sometimes Filebase puts it in the ETag or ETag itself is used as part of IPFS pin verification
+        if (!cid && response.ETag) {
+            cid = response.ETag.replace(/"/g, ''); 
+        }
+        
+        if (cid && cid.length > 20) {
+            console.log("IPFS CID Found:", cid);
+            return `https://ipfs.filebase.io/ipfs/${cid}`;
+        }
+
+        console.warn("Could not extract IPFS CID. Using S3 fallback. To fix this, ensure 'x-amz-meta-cid' is in your CORS ExposeHeaders.");
+        return `https://s3.filebase.com/${bucketName}/${fileName}`;
     } catch (error) {
-        console.error("Error uploading to Filebase:", error);
-        throw error; // Re-throw to let the UI handle the error alert
+        console.error("Critical Filebase Upload Error:", error);
+        throw error;
     }
 };
