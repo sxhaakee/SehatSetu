@@ -27,7 +27,7 @@ export interface HealthContext {
 /**
  * Create a healthcare-focused system prompt with patient context
  */
-const createSystemPrompt = (context: HealthContext): string => {
+const createSystemPrompt = (context: HealthContext, language: string = 'en'): string => {
     const { patientInfo, checkups } = context;
     
     const checkupSummary = checkups.length > 0 
@@ -47,6 +47,10 @@ Checkup ${idx + 1} (${date}):
         }).join('\n')
         : 'No previous checkups available.';
 
+    const languageInstruction = language === 'hi' 
+        ? "IMPORTANT: Please reply in Hindi (Devanagari script). Use simple, conversational Hindi easily understood by rural patients."
+        : "Please reply in English. Use simple language suitable for rural patients.";
+
     return `You are Dr. ArogyaAI, a compassionate and knowledgeable healthcare assistant for rural India under the National Health Mission. You help patients understand their health data and provide evidence-based guidance.
 
 PATIENT INFORMATION:
@@ -60,7 +64,7 @@ ${checkupSummary}
 
 GUIDELINES:
 1. Be warm, empathetic, and easy to understand
-2. Use simple language suitable for rural patients
+2. ${languageInstruction}
 3. Provide clear explanations of medical terms
 4. Give practical, actionable health advice
 5. Always encourage patients to consult healthcare workers for serious concerns
@@ -85,7 +89,8 @@ Remember: You are a supportive guide, not a replacement for medical professional
 export const sendMessage = async (
     message: string,
     healthContext: HealthContext,
-    conversationHistory: ChatMessage[] = []
+    conversationHistory: ChatMessage[] = [],
+    language: string = 'en'
 ): Promise<string> => {
     try {
         // Check if API key is loaded
@@ -99,11 +104,12 @@ export const sendMessage = async (
         console.log('✅ API Key loaded successfully');
         console.log('📤 Sending message to AI:', message);
         console.log('🏥 Health context:', healthContext);
+        console.log('🗣️ Language:', language);
 
         const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
         
         // Build conversation context
-        const systemPrompt = createSystemPrompt(healthContext);
+        const systemPrompt = createSystemPrompt(healthContext, language);
         
         // Format chat history for Gemini
         const chatHistory = conversationHistory.map(msg => ({
@@ -167,7 +173,7 @@ export const generateHealthInsights = async (healthContext: HealthContext): Prom
     try {
         const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
         
-        const prompt = `${createSystemPrompt(healthContext)}
+        const prompt = `${createSystemPrompt(healthContext, 'en')}
 
 Based on the patient's recent health checkups and vital signs, provide a brief health summary and 3-5 personalized health recommendations. Keep it simple and actionable for a rural patient.`;
 

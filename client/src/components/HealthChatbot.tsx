@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Mic, MicOff, Volume2, VolumeX, Sparkles, Loader2 } from 'lucide-react';
 import { sendMessage, type ChatMessage, type HealthContext } from '../services/aiService';
+import { useTranslation } from 'react-i18next';
 
 interface HealthChatbotProps {
     isOpen: boolean;
@@ -10,13 +11,8 @@ interface HealthChatbotProps {
 }
 
 export default function HealthChatbot({ isOpen, onClose, healthContext }: HealthChatbotProps) {
-    const [messages, setMessages] = useState<ChatMessage[]>([
-        {
-            role: 'model',
-            content: `Namaste ${healthContext.patientInfo.name}! 🙏 I am Dr. ArogyaAI, your personal health assistant. I have reviewed your health records and I'm here to help you understand your health better. How can I assist you today?`,
-            timestamp: new Date()
-        }
-    ]);
+    const { t, i18n } = useTranslation();
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
@@ -24,6 +20,19 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const recognitionRef = useRef<any>(null);
     const synthRef = useRef<SpeechSynthesis | null>(null);
+
+    // Initialize greeting on open if empty
+    useEffect(() => {
+        if (messages.length === 0) {
+            setMessages([
+                {
+                    role: 'model',
+                    content: t('chatbot.greeting', { name: healthContext.patientInfo.name }),
+                    timestamp: new Date()
+                }
+            ]);
+        }
+    }, [isOpen, healthContext.patientInfo.name, t]);
 
     // Initialize speech synthesis
     useEffect(() => {
@@ -66,7 +75,8 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
             const aiResponse = await sendMessage(
                 userMessage.content,
                 healthContext,
-                messages.filter(m => m.role !== 'model' || messages.indexOf(m) > 0) // Exclude initial greeting
+                messages.filter(m => m.role !== 'model' || messages.indexOf(m) > 0), // Exclude initial greeting
+                i18n.language // Pass current language
             );
 
             const aiMessage: ChatMessage = {
@@ -84,10 +94,17 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
         } catch (error: any) {
             console.error('❌ Chatbot error:', error);
 
-            // Display the actual error message from the service
+            // Map error types to translated messages if possible, or use fallback
+            let errorMessageContent = t('chatbot.errorGeneric');
+
+            if (error.message?.includes('configured')) errorMessageContent = t('chatbot.errorApi');
+            else if (error.message?.includes('unavailable') || error.message?.includes('quota')) errorMessageContent = t('chatbot.errorQuota');
+            else if (error.message?.includes('Network')) errorMessageContent = t('chatbot.errorNetwork');
+            else if (error.message) errorMessageContent = error.message;
+
             const errorMessage: ChatMessage = {
                 role: 'model',
-                content: error.message || 'Sorry, I encountered an error. Please try again.',
+                content: errorMessageContent,
                 timestamp: new Date()
             };
             setMessages(prev => [...prev, errorMessage]);
@@ -106,7 +123,7 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
         recognitionRef.current = new SpeechRecognition();
         recognitionRef.current.continuous = false;
         recognitionRef.current.interimResults = false;
-        recognitionRef.current.lang = 'en-IN'; // Indian English
+        recognitionRef.current.lang = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
 
         recognitionRef.current.onstart = () => {
             setIsRecording(true);
@@ -144,7 +161,7 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
         synthRef.current.cancel();
 
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-IN';
+        utterance.lang = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
         utterance.rate = 0.9;
         utterance.pitch = 1;
 
@@ -191,8 +208,8 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
                                 <Sparkles className="w-6 h-6 text-white" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-black text-white">Dr. ArogyaAI</h2>
-                                <p className="text-xs text-white/80 font-medium">Your Health Assistant</p>
+                                <h2 className="text-xl font-black text-white">{t('chatbot.title')}</h2>
+                                <p className="text-xs text-white/80 font-medium">{t('chatbot.subtitle')}</p>
                             </div>
                         </div>
                         <button
@@ -249,7 +266,7 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
                             >
                                 <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-2">
                                     <Loader2 className="w-4 h-4 animate-spin text-rose-500" />
-                                    <p className="text-sm text-slate-600 font-medium">Dr. ArogyaAI is thinking...</p>
+                                    <p className="text-sm text-slate-600 font-medium">{t('chatbot.typing')}</p>
                                 </div>
                             </motion.div>
                         )}
@@ -265,7 +282,7 @@ export default function HealthChatbot({ isOpen, onClose, healthContext }: Health
                                     value={input}
                                     onChange={(e) => setInput(e.target.value)}
                                     onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                                    placeholder="Ask about your health..."
+                                    placeholder={isRecording ? t('chatbot.listening') : t('chatbot.placeholder')}
                                     className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 pr-12 text-sm font-medium text-slate-800 outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition-all placeholder:text-slate-400"
                                     disabled={isLoading || isRecording}
                                 />

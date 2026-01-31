@@ -6,8 +6,11 @@ import type { User, CheckupFormData, Checkup } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { calculateAge } from '../lib/utils';
 import { fetchLatestESP32Data, celsiusToFahrenheit, isDataRecent } from '../services/esp32Service';
+import RegisterPatientModal from '../components/RegisterPatientModal';
+import QRCardModal from '../components/QRCardModal';
 
-interface InputField {
+// Static Configuration & Interfaces
+interface InputFieldConfig {
     label: string;
     unit: string;
     field: string;
@@ -19,8 +22,30 @@ interface InputField {
     readonly?: boolean;
 }
 
-import RegisterPatientModal from '../components/RegisterPatientModal';
-import QRCardModal from '../components/QRCardModal';
+const COMMON_SYMPTOMS = ['Fever', 'Cough', 'Headache', 'Body Pain', 'Weakness', 'Dizziness', 'Nausea', 'Shortness of Breath', 'Chills', 'Sore Throat'];
+
+const INPUT_FIELDS: InputFieldConfig[] = [
+    { label: 'Blood Pressure', unit: 'mmHg', field: 'vitalSigns.bloodPressure', ph: '120/80', col: 2 },
+    { label: 'SpO2 Level', unit: '%', field: 'vitalSigns.oxygenLevel', ph: '98', type: 'text', inputMode: 'decimal' },
+    { label: 'Heart Rate', unit: 'bpm', field: 'vitalSigns.heartRate', ph: '72', type: 'text', inputMode: 'decimal' },
+    { label: 'Body Temp', unit: '°F', field: 'vitalSigns.temperature', ph: '98.6', type: 'text', inputMode: 'decimal' },
+    { label: 'Weight', unit: 'kg', field: 'vitalSigns.weight', ph: '65', type: 'text', inputMode: 'decimal' },
+    { label: 'Height', unit: 'cm', field: 'vitalSigns.height', ph: '170', type: 'text', inputMode: 'decimal' },
+];
+
+const StatCard = ({ icon, val, label, subtext, color }: { icon: string; val: string; label: string; subtext: string; color: string }) => (
+    <motion.div whileHover={{ y: -4 }} className="bg-white rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] border border-slate-50 relative overflow-hidden group">
+        <div className={`absolute top-0 right-0 w-24 h-24 bg-${color}-500/5 rounded-full blur-[40px] transition-all group-hover:bg-${color}-500/10`} />
+        <div className="flex justify-between items-start mb-2">
+            <div className={`p-3 rounded-2xl bg-${color}-50 text-${color}-600 text-xl`}>{icon}</div>
+            {subtext && <span className={`text-[10px] font-bold px-2 py-1 rounded-full bg-${color}-50 text-${color}-600`}>+2.4%</span>}
+        </div>
+        <div className="relative z-10">
+            <h3 className="text-3xl font-black text-slate-800 tracking-tight">{val}</h3>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">{label}</p>
+        </div>
+    </motion.div>
+);
 
 export default function AshaDashboard() {
     const { logout, currentUser } = useAuth();
@@ -50,11 +75,6 @@ export default function AshaDashboard() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [loadingESP32, setLoadingESP32] = useState(false);
     const [esp32LastRead, setEsp32LastRead] = useState<Date | null>(null);
-
-    // Debug: log formData vital signs on every render
-    // Debug logging removed
-
-    const commonSymptoms = ['Fever', 'Cough', 'Headache', 'Body Pain', 'Weakness', 'Dizziness', 'Nausea', 'Shortness of Breath', 'Chills', 'Sore Throat'];
 
     const handleScan = async (qrId: string) => {
         if (!patient) {
@@ -93,34 +113,31 @@ export default function AshaDashboard() {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const parentData = prev[parentKey] as Record<string, any>;
 
-                // Store as string to allow decimals and empty states during typing
-                // We will convert to valid numbers on submit
-                const newData = {
-                    ...prev,
-                    [parent]: {
-                        ...parentData,
-                        [child]: value
-                    }
+                // Calculate updated objects first to avoid closure issues
+                const updatedParent = {
+                    ...parentData,
+                    [child]: value
                 };
 
-                // Recalculate BMI if weight or height changes
-                if (parent === 'vitalSigns' && (child === 'weight' || child === 'height')) {
-                    // Use the current value for the field being edited, and existing state for the other
-                    const wVal = child === 'weight' ? value : prev.vitalSigns.weight;
-                    const hVal = child === 'height' ? value : prev.vitalSigns.height;
+                const newState = {
+                    ...prev,
+                    [parent]: updatedParent
+                };
 
-                    const w = Number(wVal);
-                    const h = Number(hVal);
+                // Recalculate BMI if vitalSigns change
+                if (parent === 'vitalSigns' && (child === 'weight' || child === 'height')) {
+                    const w = Number(updatedParent.weight);
+                    const h = Number(updatedParent.height);
 
                     if (w > 0 && h > 0) {
-                        const heightM = h / 100;
-                        const bmi = parseFloat((w / (heightM * heightM)).toFixed(1));
-                        newData.vitalSigns = { ...newData.vitalSigns, bmi };
+                        const hM = h / 100;
+                        const bmi = parseFloat((w / (hM * hM)).toFixed(1));
+                        newState.vitalSigns = { ...updatedParent, bmi } as any;
                     } else {
-                        newData.vitalSigns = { ...newData.vitalSigns, bmi: 0 };
+                        newState.vitalSigns = { ...updatedParent, bmi: 0 } as any;
                     }
                 }
-                return newData;
+                return newState;
             });
         } else {
             setFormData(prev => ({ ...prev, [field]: value }));
@@ -258,30 +275,6 @@ export default function AshaDashboard() {
             setLoadingESP32(false);
         }
     };
-
-    // Sub-components
-    const StatCard = ({ icon, val, label, subtext, color }: { icon: string; val: string; label: string; subtext: string; color: string }) => (
-        <motion.div whileHover={{ y: -4 }} className="bg-white rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] border border-slate-50 relative overflow-hidden group">
-            <div className={`absolute top-0 right-0 w-24 h-24 bg-${color}-500/5 rounded-full blur-[40px] transition-all group-hover:bg-${color}-500/10`} />
-            <div className="flex justify-between items-start mb-2">
-                <div className={`p-3 rounded-2xl bg-${color}-50 text-${color}-600 text-xl`}>{icon}</div>
-                {subtext && <span className={`text-[10px] font-bold px-2 py-1 rounded-full bg-${color}-50 text-${color}-600`}>+2.4%</span>}
-            </div>
-            <div className="relative z-10">
-                <h3 className="text-3xl font-black text-slate-800 tracking-tight">{val}</h3>
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">{label}</p>
-            </div>
-        </motion.div>
-    );
-
-    const inputFields: InputField[] = [
-        { label: 'Blood Pressure', unit: 'mmHg', field: 'vitalSigns.bloodPressure', ph: '120/80', col: 2 },
-        { label: 'SpO2 Level', unit: '%', field: 'vitalSigns.oxygenLevel', ph: '98', type: 'text', inputMode: 'decimal' },
-        { label: 'Heart Rate', unit: 'bpm', field: 'vitalSigns.heartRate', ph: '72', type: 'text', inputMode: 'decimal' },
-        { label: 'Body Temp', unit: '°F', field: 'vitalSigns.temperature', ph: '98.6', type: 'text', inputMode: 'decimal' },
-        { label: 'Weight', unit: 'kg', field: 'vitalSigns.weight', ph: '65', type: 'text', inputMode: 'decimal' },
-        { label: 'Height', unit: 'cm', field: 'vitalSigns.height', ph: '170', type: 'text', inputMode: 'decimal' },
-    ];
 
     return (
         <div className="min-h-screen bg-slate-50 font-sans text-slate-800 pb-20 overflow-x-hidden selection:bg-emerald-200">
@@ -466,7 +459,7 @@ export default function AshaDashboard() {
                                         )}
 
                                         <div className="grid grid-cols-2 gap-4">
-                                            {inputFields.map((inp: InputField, idx) => {
+                                            {INPUT_FIELDS.map((inp: InputFieldConfig, idx) => {
                                                 // Calculate value safely
                                                 let inputValue: string | number = '';
                                                 if (inp.readonly) {
@@ -518,7 +511,7 @@ export default function AshaDashboard() {
                                             <h3 className="text-xl font-black text-slate-800">Observations</h3>
                                         </div>
                                         <div className="flex flex-wrap gap-2 mb-6">
-                                            {commonSymptoms.map(sym => (
+                                            {COMMON_SYMPTOMS.map(sym => (
                                                 <button
                                                     key={sym}
                                                     type="button"
