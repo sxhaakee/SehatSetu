@@ -84,7 +84,7 @@ npm run dev
 3. Flash the firmware using Arduino IDE or PlatformIO.
 
 ## 🎥 Presentation / Demo
-- **Live Demo:** [Link to your Vercel/Netlify Deployment]
+-   Slides-https://www.canva.com/design/DAG_8XLiTUY/v4u2g4stDfh07bmQFuVq7w/edit?utm_content=DAG_8XLiTUY&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton
 - **Walkthrough Video:** [Link to YouTube/Drive Demo]
 
 ---
