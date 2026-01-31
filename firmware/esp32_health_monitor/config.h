@@ -15,8 +15,8 @@
 #define WIFI_PASSWORD "StAloysius@04"   // Replace with your WiFi password
 
 // Firebase Configuration
-#define FIREBASE_HOST "arogya-31a6e-default-rtdb.asia-southeast1.firebasedatabase.app"  // Domain only (no https:// or trailing /)
-#define FIREBASE_AUTH "VFcB5LY4Mx5Ndz25BLVdAYYU6vvAPvcH9jf0OvAM"            // Replace with your Firebase database secret or legacy token
+#define FIREBASE_HOST "arogya-fallback-2026-default-rtdb.asia-southeast1.firebasedatabase.app"  // Domain only (no https:// or trailing /)
+#define FIREBASE_AUTH "SdcZOezfIeWWT5E1g7cybRE3puZHI6EuubW8ZbY2"            // Replace with your Firebase database secret or legacy token
 
 // Alternative: Use Firebase API Key (Recommended for newer projects)
 
@@ -40,8 +40,8 @@
 #define I2C_SCL 22
 
 // Timing Configuration
-#define SENSOR_READ_INTERVAL 5000    // Read sensors every 5 seconds
-#define FIREBASE_UPDATE_INTERVAL 5000 // Update Firebase every 5 seconds
-#define DHT_READ_INTERVAL 2000        // DHT11 minimum read interval
+#define SENSOR_READ_INTERVAL 50000    // Read sensors every 5 seconds
+#define FIREBASE_UPDATE_INTERVAL 50000 // Update Firebase every 5 seconds
+#define DHT_READ_INTERVAL 20000        // DHT11 minimum read interval
 
 #endif
