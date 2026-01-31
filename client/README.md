@@ -33,6 +33,17 @@ This document outlines the features, implementation details, and verification st
   - Auto-calculated BMI
   - Updates patient compliance status automatically
 
+- ✅ **ESP32 Live Sensor Data Integration** 🆕
+  - "Read Live Data" button for automatic vital signs capture
+  - Real-time Heart Rate monitoring (BPM)
+  - SpO2 (Blood Oxygen) level measurement
+  - Body Temperature reading (auto-converts C to F)
+  - Data freshness validation (warns if >2 minutes old)
+  - Manual override capability maintained
+  - Timestamp display for last sensor reading
+  - Firebase Realtime Database integration
+
+
 ### 2. Doctor Dashboard (`/doctor`)
 **Key Features:**
 - ✅ **Patient Management**
@@ -96,6 +107,62 @@ This document outlines the features, implementation details, and verification st
   - Edit personal information
   - Update contact details
   - Photo upload capability
+
+### 5. Filebase IPFS Blockchain Integration
+**Key Features:**
+- ✅ **Decentralized Medical Records Storage**
+  - All medical records stored on IPFS via Filebase
+  - Immutable audit trail of patient data
+  - Distributed storage for data resilience
+  
+- ✅ **Encrypted Data Storage**
+  - Patient data encrypted before IPFS upload
+  - CID (Content Identifier) stored in Firebase
+  - Retrieval via IPFS gateway
+  
+- ✅ **Blockchain Benefits**
+  - Tamper-proof medical history
+  - No single point of failure
+  - Permanent record retention
+  - Compliance with data sovereignty regulations
+  
+- ✅ **Implementation**
+  - Filebase SDK integration for IPFS storage
+  - Automatic sync of critical medical data
+  - CID mapping for quick retrieval
+  - Fallback to Firebase for real-time access
+
+
+## 🔌 Hardware Integration
+
+### ESP32 Health Monitor
+**Firmware Features:**
+- **Sensors Supported:**
+  - MAX30105: Heart Rate & SpO2 measurement
+  - DHT11: Temperature & Humidity monitoring
+  - ECG leads detection
+  
+- **Connectivity:**
+  - WiFi connection to Firebase Realtime Database
+  - Updates every 50 seconds (configurable)
+  - Auto-reconnect on connection loss
+  
+- **Data Flow:**
+  - Sensors → ESP32 → Firebase Realtime Database
+  - Web App reads via `devices/ESP32_HEALTH_001/current` path
+  - ASHA workers click "Read Live Data" for auto-fill
+  
+- **Demo Mode:**
+  - Simulated sensor data for testing without hardware
+  - Realistic random values for development
+  - Enable via `DEMO_MODE` in `config.h`
+
+- **Configuration:**
+  - WiFi credentials
+  - Firebase host and auth token
+  - Sensor pins (I2C, DHT)
+  - Update intervals
+
 
 ## 🔧 Technical Implementation
 
