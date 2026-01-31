@@ -100,7 +100,7 @@ export const sendMessage = async (
         console.log('📤 Sending message to AI:', message);
         console.log('🏥 Health context:', healthContext);
 
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+        const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
         
         // Build conversation context
         const systemPrompt = createSystemPrompt(healthContext);
@@ -165,7 +165,7 @@ export const sendMessage = async (
  */
 export const generateHealthInsights = async (healthContext: HealthContext): Promise<string> => {
     try {
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+        const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
         
         const prompt = `${createSystemPrompt(healthContext)}
 
