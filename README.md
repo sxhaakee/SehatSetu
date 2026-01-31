@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./client/public/images/banner-readme.png" width="100%" alt="ArogyaTrack Banner" />
 
-  # 🏥 ArogyaTrack
+  # 🏥 SehatSetu
   ### *Bridging the Rural Health Gap with IoT & Smart Tracking*
 
   **Problem Statement ID:** CS02HA  
