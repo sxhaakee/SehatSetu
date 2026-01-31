@@ -5,13 +5,13 @@
 
 // Firebase Configuration - Arogya Project
 const firebaseConfig = {
-    apiKey: "AIzaSyCu6z0GpZOQz-kLo2CJ7fqemickfeB0bLs",
-    authDomain: "arogya-31a6e.firebaseapp.com",
-    databaseURL: "https://arogya-31a6e-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "arogya-31a6e",
-    storageBucket: "arogya-31a6e.appspot.com",
-    messagingSenderId: "548684939340",
-    appId: "1:548684939340:web:a34c235f00a107480234e9"
+    apiKey: "AIzaSyCUBrdm8XUUocvCyaCMaWVRxwAUIihq0V4",
+    authDomain: "arogya-fallback-2026.firebaseapp.com",
+    databaseURL: "https://arogya-fallback-2026-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "arogya-fallback-2026",
+    storageBucket: "arogya-fallback-2026.firebasestorage.app",
+    messagingSenderId: "212839528044",
+    appId: "1:212839528044:web:369c4d3c95ceaf8fc34a49"
 };
 
 // Initialize Firebase

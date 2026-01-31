@@ -6,13 +6,19 @@ import type { Checkup, Consultation } from '../types';
 import { formatDate, calculateAge, getDaysAgo } from '../lib/utils';
 import { motion } from 'framer-motion';
 import EditProfileModal from '../components/EditProfileModal';
+import HealthChatbot from '../components/HealthChatbot';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import { MessageCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export default function PatientPortal() {
+    const { t } = useTranslation();
     const { currentUser, logout } = useAuth();
     const [checkups, setCheckups] = useState<Checkup[]>([]);
     const [consultations, setConsultations] = useState<Consultation[]>([]);
     const [loading, setLoading] = useState(true);
     const [showEditProfile, setShowEditProfile] = useState(false);
+    const [showChatbot, setShowChatbot] = useState(false);
 
     useEffect(() => {
         const loadHistory = async () => {
@@ -48,16 +54,19 @@ export default function PatientPortal() {
                             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
                         </div>
                         <div>
-                            <h1 className="text-xl font-black text-slate-900 tracking-tight leading-none">SehatSetu</h1>
-                            <p className="text-xs text-slate-500 font-bold uppercase tracking-widest mt-0.5">Patient Portal</p>
+                            <h1 className="text-xl font-black text-slate-900 tracking-tight leading-none">{t('common.appName')}</h1>
+                            <p className="text-xs text-slate-500 font-bold uppercase tracking-widest mt-0.5">{t('common.patientPortal')}</p>
                         </div>
                     </div>
-                    <button
-                        onClick={logout}
-                        className="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-500 px-4 py-2 rounded-xl text-xs font-bold transition-all"
-                    >
-                        Sign Out
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <LanguageSwitcher />
+                        <button
+                            onClick={logout}
+                            className="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-500 px-4 py-2 rounded-xl text-xs font-bold transition-all"
+                        >
+                            {t('common.signOut')}
+                        </button>
+                    </div>
                 </div>
             </header>
 
@@ -72,10 +81,10 @@ export default function PatientPortal() {
                     <div className="absolute inset-0 bg-gradient-to-r from-rose-900/80 via-rose-800/60 to-transparent" />
 
                     <div className="relative z-10 p-8 h-full flex flex-col justify-center">
-                        <h2 className="text-3xl font-black text-white mb-2 leading-tight">Welcome Back,<br />{currentUser.personalInfo.fullName.split(' ')[0]}</h2>
+                        <h2 className="text-3xl font-black text-white mb-2 leading-tight">{t('common.welcomeBack')}<br />{currentUser.personalInfo.fullName.split(' ')[0]}</h2>
                         <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 w-fit">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse box-shadow-green" />
-                            <span className="text-white text-xs font-bold">Active Insurance Coverage</span>
+                            <span className="text-white text-xs font-bold">{t('common.activeInsurance')}</span>
                         </div>
                     </div>
                 </motion.div>
@@ -91,8 +100,8 @@ export default function PatientPortal() {
                         <div className="absolute top-0 right-0 w-64 h-64 bg-rose-500/20 rounded-full blur-[60px] -translate-y-1/2 translate-x-1/2" />
                         <div className="relative z-10 flex items-center justify-between">
                             <div>
-                                <h2 className="text-2xl font-black text-white tracking-tight">Digital ID</h2>
-                                <p className="text-slate-400 text-sm font-medium">Government Issued Health Card</p>
+                                <h2 className="text-2xl font-black text-white tracking-tight">{t('common.digitalId')}</h2>
+                                <p className="text-slate-400 text-sm font-medium">{t('common.healthCard')}</p>
                             </div>
                             <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" className="h-10 opacity-50 invert" alt="Emblem" />
                         </div>
@@ -106,7 +115,7 @@ export default function PatientPortal() {
                                     alt={currentUser.personalInfo.fullName}
                                     className="w-28 h-28 rounded-[2rem] object-cover shadow-2xl border-4 border-white ring-2 ring-slate-100"
                                 />
-                                <div className="absolute -bottom-3 -right-3 bg-emerald-500 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-lg border-2 border-white">VERIFIED</div>
+                                <div className="absolute -bottom-3 -right-3 bg-emerald-500 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-lg border-2 border-white">{t('common.verified')}</div>
                             </div>
 
                             <div className="text-center md:text-left flex-1 space-y-4 w-full">
@@ -118,11 +127,11 @@ export default function PatientPortal() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="bg-slate-50 p-3 rounded-2xl">
-                                        <div className="text-[10px] font-bold text-slate-400 uppercase">Age</div>
+                                        <div className="text-[10px] font-bold text-slate-400 uppercase">{t('common.age')}</div>
                                         <div className="text-sm font-bold text-slate-800">{calculateAge(currentUser.personalInfo.dateOfBirth)} Yrs</div>
                                     </div>
                                     <div className="bg-slate-50 p-3 rounded-2xl">
-                                        <div className="text-[10px] font-bold text-slate-400 uppercase">Blood</div>
+                                        <div className="text-[10px] font-bold text-slate-400 uppercase">{t('common.blood')}</div>
                                         <div className="text-sm font-bold text-slate-800">{currentUser.personalInfo.bloodGroup || 'O+'}</div>
                                     </div>
                                 </div>
@@ -133,7 +142,7 @@ export default function PatientPortal() {
                             <div className="bg-white p-4 rounded-2xl shadow-sm mb-4">
                                 <QRCode value={currentUser.qrId} size={160} />
                             </div>
-                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest text-center mb-4">Scan for Medical Access</p>
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest text-center mb-4">{t('common.scanAccess')}</p>
                             <button
                                 onClick={() => setShowEditProfile(true)}
                                 className="w-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-rose-500/30 transition-all flex items-center justify-center gap-2"
@@ -141,7 +150,7 @@ export default function PatientPortal() {
                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                 </svg>
-                                Edit Profile
+                                {t('common.editProfile')}
                             </button>
                         </div>
                     </div>
@@ -160,19 +169,19 @@ export default function PatientPortal() {
                     <div className="relative z-10">
                         <div className="flex justify-between items-start mb-4">
                             <h3 className="text-3xl font-black">
-                                {currentUser.checkupCompliance.isCompliant ? 'Compliant' : 'Attention'}
+                                {currentUser.checkupCompliance.isCompliant ? t('common.compliant') : t('common.attention')}
                             </h3>
                             <span className="text-4xl">{currentUser.checkupCompliance.isCompliant ? '🛡️' : '⚠️'}</span>
                         </div>
                         <p className="text-white/90 text-sm font-medium leading-relaxed max-w-xs mb-6">
                             {currentUser.checkupCompliance.isCompliant
-                                ? "You are up to date with your mandatory health checkups. Benefits are active."
-                                : "You have missed a mandatory scheduled checkup. Please visit an ASHA worker immediately."
+                                ? t('common.compliantMsg')
+                                : t('common.attentionMsg')
                             }
                         </p>
                         {currentUser.checkupCompliance.lastCheckupDate && (
                             <div className="inline-block bg-white/20 backdrop-blur-md px-4 py-2 rounded-xl text-xs font-bold border border-white/20">
-                                Last Checkup: {getDaysAgo(currentUser.checkupCompliance.lastCheckupDate)} Days Ago
+                                {t('common.lastCheckup', { days: getDaysAgo(currentUser.checkupCompliance.lastCheckupDate) })}
                             </div>
                         )}
                     </div>
@@ -184,13 +193,13 @@ export default function PatientPortal() {
 
                 {/* Health Timeline */}
                 <div className="space-y-6">
-                    <h3 className="font-black text-xl text-slate-800 ml-2">Recent Timeline</h3>
+                    <h3 className="font-black text-xl text-slate-800 ml-2">{t('common.recentTimeline')}</h3>
 
                     {loading ? (
                         <div className="flex justify-center py-10"><div className="animate-spin w-8 h-8 border-4 border-rose-500 border-t-transparent rounded-full" /></div>
                     ) : checkups.length === 0 && consultations.length === 0 ? (
                         <div className="text-center py-12 bg-white rounded-3xl border border-slate-100 border-dashed">
-                            <p className="text-slate-400 font-bold">No medical history found</p>
+                            <p className="text-slate-400 font-bold">{t('common.noHistory')}</p>
                         </div>
                     ) : (
                         <div className="space-y-4">
@@ -203,19 +212,19 @@ export default function PatientPortal() {
                                         </div>
                                     </div>
                                     <div className="flex-1 pb-2">
-                                        <h4 className="font-black text-slate-800 text-lg">Routine Checkup</h4>
-                                        <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider mb-2">Vitals Recorded</p>
+                                        <h4 className="font-black text-slate-800 text-lg">{t('common.routineCheckup')}</h4>
+                                        <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider mb-2">{t('common.vitalsRecorded')}</p>
                                         <div className="grid grid-cols-3 gap-2 mt-3">
                                             <div className="bg-slate-50 p-2 rounded-xl text-center">
-                                                <div className="text-[10px] text-slate-400 font-bold">BP</div>
+                                                <div className="text-[10px] text-slate-400 font-bold">{t('common.bp')}</div>
                                                 <div className="text-sm font-bold text-slate-700">{checkup.vitalSigns.bloodPressure}</div>
                                             </div>
                                             <div className="bg-slate-50 p-2 rounded-xl text-center">
-                                                <div className="text-[10px] text-slate-400 font-bold">Weight</div>
+                                                <div className="text-[10px] text-slate-400 font-bold">{t('common.weight')}</div>
                                                 <div className="text-sm font-bold text-slate-700">{checkup.vitalSigns.weight}</div>
                                             </div>
                                             <div className="bg-slate-50 p-2 rounded-xl text-center">
-                                                <div className="text-[10px] text-slate-400 font-bold">BMI</div>
+                                                <div className="text-[10px] text-slate-400 font-bold">{t('common.bmi')}</div>
                                                 <div className="text-sm font-bold text-slate-700">{checkup.vitalSigns.bmi}</div>
                                             </div>
                                         </div>
@@ -232,8 +241,8 @@ export default function PatientPortal() {
                                         </div>
                                     </div>
                                     <div className="flex-1 pb-2">
-                                        <h4 className="font-black text-slate-800 text-lg">Doctor Visit</h4>
-                                        <p className="text-xs text-blue-500 font-bold uppercase tracking-wider mb-2">Diagnosis Report</p>
+                                        <h4 className="font-black text-slate-800 text-lg">{t('common.doctorVisit')}</h4>
+                                        <p className="text-xs text-blue-500 font-bold uppercase tracking-wider mb-2">{t('common.diagnosisReport')}</p>
                                         <div className="bg-blue-50 p-4 rounded-2xl mt-2">
                                             <p className="text-sm text-slate-700 font-medium leading-relaxed">"{consultation.diagnosis}"</p>
                                         </div>
@@ -260,6 +269,36 @@ export default function PatientPortal() {
                     }}
                 />
             )}
+
+            {/* AI Health Chatbot */}
+            {showChatbot && (
+                <HealthChatbot
+                    isOpen={showChatbot}
+                    onClose={() => setShowChatbot(false)}
+                    healthContext={{
+                        checkups: checkups,
+                        patientInfo: {
+                            name: currentUser.personalInfo.fullName,
+                            age: calculateAge(currentUser.personalInfo.dateOfBirth),
+                            gender: currentUser.personalInfo.gender,
+                            bloodGroup: currentUser.personalInfo.bloodGroup
+                        }
+                    }}
+                />
+            )}
+
+            {/* Floating Chatbot Button */}
+            <motion.button
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowChatbot(true)}
+                className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-r from-rose-500 to-pink-600 rounded-full shadow-2xl shadow-rose-500/40 flex items-center justify-center text-white z-50 hover:shadow-3xl transition-all"
+            >
+                <MessageCircle className="w-7 h-7" />
+                <div className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white animate-pulse" />
+            </motion.button>
         </div>
     );
 }

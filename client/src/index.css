@@ -23,4 +23,8 @@ html {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  .grecaptcha-badge {
+    visibility: hidden;
+  }
 }

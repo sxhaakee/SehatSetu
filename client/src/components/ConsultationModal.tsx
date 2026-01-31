@@ -9,14 +9,18 @@ interface ConsultationModalProps {
     onSuccess: () => void;
 }
 
+import { uploadToFilebase } from '../services/filebaseService';
+
 export default function ConsultationModal({ patient, onClose, onSuccess }: ConsultationModalProps) {
     const [loading, setLoading] = useState(false);
+    const [uploading, setUploading] = useState(false);
     const [formData, setFormData] = useState<ConsultationFormData>({
         diagnosis: '',
         prescriptions: [],
         labTests: [],
         followUpDate: undefined,
-        notes: ''
+        notes: '',
+        uploadedDocs: []
     });
 
     const [currentRx, setCurrentRx] = useState<Prescription>({
@@ -25,6 +29,33 @@ export default function ConsultationModal({ patient, onClose, onSuccess }: Consu
         frequency: '',
         duration: ''
     });
+
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            setUploading(true);
+            try {
+                const url = await uploadToFilebase(file);
+                setFormData(prev => ({
+                    ...prev,
+                    uploadedDocs: [...(prev.uploadedDocs || []), url]
+                }));
+                alert('Document uploaded successfully!');
+            } catch (error) {
+                console.error('Upload failed:', error);
+                alert('Failed to upload document.');
+            } finally {
+                setUploading(false);
+            }
+        }
+    };
+
+    const removeDocument = (index: number) => {
+        setFormData(prev => ({
+            ...prev,
+            uploadedDocs: prev.uploadedDocs?.filter((_, i) => i !== index)
+        }));
+    };
 
     const addPrescription = () => {
         if (!currentRx.medicineName || !currentRx.dosage) return;
@@ -49,7 +80,7 @@ export default function ConsultationModal({ patient, onClose, onSuccess }: Consu
             await db.addConsultation({
                 userId: patient.id,
                 qrId: patient.qrId,
-                doctorId: 'current-doctor-id', // Ideally from Auth Context but service handles actual ID creation in real app often, but for MVP we pass logic
+                doctorId: 'current-doctor-id', // Ideally from Auth Context
                 doctorName: 'Dr. Shakeeb', // Mock
                 hospitalName: 'General Hospital',
                 consultationDate: new Date(),
@@ -57,6 +88,9 @@ export default function ConsultationModal({ patient, onClose, onSuccess }: Consu
                 prescriptions: formData.prescriptions,
                 labTests: [], // Mock empty for now
                 notes: formData.notes,
+                // store documents in a separate field or append to notes if schema prevents new fields
+                // For now assuming schema is flexible or we just don't save strictly typed unless updated
+                prescriptionDocUrl: formData.uploadedDocs?.join(','), // quick hack to store in existing field if needed, or update DB schema
                 status: 'completed'
             });
             onSuccess();
@@ -94,6 +128,42 @@ export default function ConsultationModal({ patient, onClose, onSuccess }: Consu
                             className="w-full bg-slate-50 border-none rounded-xl p-4 text-slate-800 font-medium h-32 resize-none focus:ring-2 focus:ring-blue-500/20 outline-none"
                             placeholder="Enter clinical diagnosis and assessment notes..."
                         />
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">Attached Documents (Filebase)</label>
+                        <div className="flex flex-col gap-3">
+                            <div className="flex items-center gap-3">
+                                <label className={`
+                                    flex items-center gap-2 px-4 py-3 bg-indigo-50 text-indigo-700 rounded-xl font-bold cursor-pointer hover:bg-indigo-100 transition-colors
+                                    ${uploading ? 'opacity-50 pointer-events-none' : ''}
+                                `}>
+                                    <input type="file" onChange={handleFileUpload} className="hidden" disabled={uploading} />
+                                    <span>{uploading ? 'Uploading...' : '☁️ Upload Document'}</span>
+                                </label>
+                                <span className="text-xs text-slate-400 font-medium"> decentralized storage</span>
+                            </div>
+
+                            {/* Uploaded Files List */}
+                            {formData.uploadedDocs && formData.uploadedDocs.length > 0 && (
+                                <div className="space-y-2 mt-2">
+                                    {formData.uploadedDocs.map((url, idx) => (
+                                        <div key={idx} className="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-200">
+                                            <a href={url} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-xs font-bold truncate max-w-[200px] hover:underline">
+                                                {url.split('/').pop()}
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => removeDocument(idx)}
+                                                className="text-red-500 hover:text-red-700 text-xs font-bold px-2"
+                                            >
+                                                ✕
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
 
                     <div>

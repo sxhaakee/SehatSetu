@@ -308,7 +308,10 @@ export default function Login() {
                     </div>
 
                     <div className="mt-8 text-center">
-                        <p className="text-xs text-slate-400 font-medium">By accessing this portal, you agree to the <a href="#" className="text-slate-600 hover:text-slate-900 underline">Terms of Service</a> & <a href="#" className="text-slate-600 hover:text-slate-900 underline">Privacy Policy</a></p>
+                        <p className="text-xs text-slate-400 font-medium">
+                            By accessing this portal, you agree to the <a href="#" className="text-slate-600 hover:text-slate-900 underline">Terms of Service</a> & <a href="#" className="text-slate-600 hover:text-slate-900 underline">Privacy Policy</a>
+                            <br /><span className="opacity-50 mt-1 block">This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy" className="hover:underline">Privacy Policy</a> and <a href="https://policies.google.com/terms" className="hover:underline">Terms of Service</a> apply.</span>
+                        </p>
                     </div>
                 </div>
 

@@ -6,8 +6,11 @@ import type { User, CheckupFormData, Checkup } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { calculateAge } from '../lib/utils';
 import { fetchLatestESP32Data, celsiusToFahrenheit, isDataRecent } from '../services/esp32Service';
+import RegisterPatientModal from '../components/RegisterPatientModal';
+import QRCardModal from '../components/QRCardModal';
 
-interface InputField {
+// Static Configuration & Interfaces
+interface InputFieldConfig {
     label: string;
     unit: string;
     field: string;
@@ -15,11 +18,34 @@ interface InputField {
     val?: string | number;
     col?: number;
     type?: string;
+    inputMode?: string;
     readonly?: boolean;
 }
 
-import RegisterPatientModal from '../components/RegisterPatientModal';
-import QRCardModal from '../components/QRCardModal';
+const COMMON_SYMPTOMS = ['Fever', 'Cough', 'Headache', 'Body Pain', 'Weakness', 'Dizziness', 'Nausea', 'Shortness of Breath', 'Chills', 'Sore Throat'];
+
+const INPUT_FIELDS: InputFieldConfig[] = [
+    { label: 'Blood Pressure', unit: 'mmHg', field: 'vitalSigns.bloodPressure', ph: '120/80', col: 2 },
+    { label: 'SpO2 Level', unit: '%', field: 'vitalSigns.oxygenLevel', ph: '98', type: 'text', inputMode: 'decimal' },
+    { label: 'Heart Rate', unit: 'bpm', field: 'vitalSigns.heartRate', ph: '72', type: 'text', inputMode: 'decimal' },
+    { label: 'Body Temp', unit: '°F', field: 'vitalSigns.temperature', ph: '98.6', type: 'text', inputMode: 'decimal' },
+    { label: 'Weight', unit: 'kg', field: 'vitalSigns.weight', ph: '65', type: 'text', inputMode: 'decimal' },
+    { label: 'Height', unit: 'cm', field: 'vitalSigns.height', ph: '170', type: 'text', inputMode: 'decimal' },
+];
+
+const StatCard = ({ icon, val, label, subtext, color }: { icon: string; val: string; label: string; subtext: string; color: string }) => (
+    <motion.div whileHover={{ y: -4 }} className="bg-white rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] border border-slate-50 relative overflow-hidden group">
+        <div className={`absolute top-0 right-0 w-24 h-24 bg-${color}-500/5 rounded-full blur-[40px] transition-all group-hover:bg-${color}-500/10`} />
+        <div className="flex justify-between items-start mb-2">
+            <div className={`p-3 rounded-2xl bg-${color}-50 text-${color}-600 text-xl`}>{icon}</div>
+            {subtext && <span className={`text-[10px] font-bold px-2 py-1 rounded-full bg-${color}-50 text-${color}-600`}>+2.4%</span>}
+        </div>
+        <div className="relative z-10">
+            <h3 className="text-3xl font-black text-slate-800 tracking-tight">{val}</h3>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">{label}</p>
+        </div>
+    </motion.div>
+);
 
 export default function AshaDashboard() {
     const { logout, currentUser } = useAuth();
@@ -34,11 +60,11 @@ export default function AshaDashboard() {
         checkupDate: new Date(),
         vitalSigns: {
             bloodPressure: '',
-            heartRate: 0,
-            oxygenLevel: 0,
-            temperature: 0,
-            weight: 0,
-            height: 0,
+            heartRate: '',
+            oxygenLevel: '',
+            temperature: '',
+            weight: '',
+            height: '',
             bmi: 0
         },
         symptoms: [],
@@ -49,8 +75,6 @@ export default function AshaDashboard() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [loadingESP32, setLoadingESP32] = useState(false);
     const [esp32LastRead, setEsp32LastRead] = useState<Date | null>(null);
-
-    const commonSymptoms = ['Fever', 'Cough', 'Headache', 'Body Pain', 'Weakness', 'Dizziness', 'Nausea', 'Shortness of Breath', 'Chills', 'Sore Throat'];
 
     const handleScan = async (qrId: string) => {
         if (!patient) {
@@ -66,7 +90,7 @@ export default function AshaDashboard() {
                         qrId: foundPatient.qrId,
                         checkupDate: new Date(),
                         vitalSigns: {
-                            bloodPressure: '', heartRate: 0, oxygenLevel: 0, temperature: 0, weight: 0, height: 0, bmi: 0
+                            bloodPressure: '', heartRate: '', oxygenLevel: '', temperature: '', weight: '', height: '', bmi: 0
                         },
                         symptoms: [],
                         notes: ''
@@ -89,24 +113,31 @@ export default function AshaDashboard() {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const parentData = prev[parentKey] as Record<string, any>;
 
-                const newData = {
-                    ...prev,
-                    [parent]: {
-                        ...parentData,
-                        [child]: value
-                    }
+                // Calculate updated objects first to avoid closure issues
+                const updatedParent = {
+                    ...parentData,
+                    [child]: value
                 };
+
+                const newState = {
+                    ...prev,
+                    [parent]: updatedParent
+                };
+
+                // Recalculate BMI if vitalSigns change
                 if (parent === 'vitalSigns' && (child === 'weight' || child === 'height')) {
-                    const w = child === 'weight' ? Number(value) : prev.vitalSigns.weight;
-                    const h = child === 'height' ? Number(value) : prev.vitalSigns.height;
-                    // Auto-calc BMI
-                    if (w && h) {
-                        const heightM = h / 100;
-                        const bmi = parseFloat((w / (heightM * heightM)).toFixed(1));
-                        newData.vitalSigns = { ...newData.vitalSigns, bmi };
+                    const w = Number(updatedParent.weight);
+                    const h = Number(updatedParent.height);
+
+                    if (w > 0 && h > 0) {
+                        const hM = h / 100;
+                        const bmi = parseFloat((w / (hM * hM)).toFixed(1));
+                        newState.vitalSigns = { ...updatedParent, bmi } as any;
+                    } else {
+                        newState.vitalSigns = { ...updatedParent, bmi: 0 } as any;
                     }
                 }
-                return newData;
+                return newState;
             });
         } else {
             setFormData(prev => ({ ...prev, [field]: value }));
@@ -129,9 +160,13 @@ export default function AshaDashboard() {
         const sys = parseInt(formData.vitalSigns.bloodPressure.split('/')[0] || '120');
         const dia = parseInt(formData.vitalSigns.bloodPressure.split('/')[1] || '80');
 
+        // Convert to numbers for comparisons
+        const oxygenLevel = Number(formData.vitalSigns.oxygenLevel);
+        const bmi = Number(formData.vitalSigns.bmi);
+
         if (sys > 140 || dia > 90) { score += 2; factors.push('Hypertension'); }
-        if (formData.vitalSigns.oxygenLevel < 95 && formData.vitalSigns.oxygenLevel > 0) { score += 3; factors.push('Low SpO2'); }
-        if ((formData.vitalSigns.bmi || 0) > 30) { score += 1; factors.push('Obesity'); }
+        if (oxygenLevel < 95 && oxygenLevel > 0) { score += 3; factors.push('Low SpO2'); }
+        if (bmi > 30) { score += 1; factors.push('Obesity'); }
         if (formData.symptoms.length > 2) { score += 1; factors.push('Multiple Symptoms'); }
 
         let level: 'low' | 'moderate' | 'high' | 'critical' = 'low';
@@ -155,7 +190,16 @@ export default function AshaDashboard() {
                 conductedBy: currentUser?.id || 'unknown',
                 conductedByName: currentUser?.personalInfo.fullName || 'ASHA Worker',
                 checkupDate: formData.checkupDate,
-                vitalSigns: formData.vitalSigns,
+                vitalSigns: {
+                    ...formData.vitalSigns,
+                    // Ensure numeric fields are actually numbers on submit
+                    heartRate: Number(formData.vitalSigns.heartRate) || 0,
+                    oxygenLevel: Number(formData.vitalSigns.oxygenLevel) || 0,
+                    temperature: Number(formData.vitalSigns.temperature) || 0,
+                    weight: Number(formData.vitalSigns.weight) || 0,
+                    height: Number(formData.vitalSigns.height) || 0,
+                    bmi: Number(formData.vitalSigns.bmi) || 0,
+                },
                 symptoms: formData.symptoms,
                 notes: formData.notes,
                 status: risk.level === 'critical' ? 'critical' : 'pending_review',
@@ -170,7 +214,7 @@ export default function AshaDashboard() {
                     userId: '',
                     qrId: '',
                     checkupDate: new Date(),
-                    vitalSigns: { bloodPressure: '', heartRate: 0, oxygenLevel: 0, temperature: 0, weight: 0, height: 0, bmi: 0 },
+                    vitalSigns: { bloodPressure: '', heartRate: '', oxygenLevel: '', temperature: '', weight: '', height: '', bmi: 0 },
                     symptoms: [],
                     riskAssessment: { score: 0, level: 'low', factors: [] },
                     notes: ''
@@ -178,7 +222,9 @@ export default function AshaDashboard() {
             }, 3000);
         } catch (error) {
             console.error('Error submitting checkup:', error);
-            alert('Failed to submit checkup');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const errorMessage = (error as any)?.message || 'Unknown error';
+            alert(`Failed to submit checkup: ${errorMessage}`);
         } finally {
             setIsSubmitting(false);
         }
@@ -229,21 +275,6 @@ export default function AshaDashboard() {
             setLoadingESP32(false);
         }
     };
-
-    // Sub-components
-    const StatCard = ({ icon, val, label, subtext, color }: { icon: string; val: string; label: string; subtext: string; color: string }) => (
-        <motion.div whileHover={{ y: -4 }} className="bg-white rounded-[20px] p-5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.05)] border border-slate-50 relative overflow-hidden group">
-            <div className={`absolute top-0 right-0 w-24 h-24 bg-${color}-500/5 rounded-full blur-[40px] transition-all group-hover:bg-${color}-500/10`} />
-            <div className="flex justify-between items-start mb-2">
-                <div className={`p-3 rounded-2xl bg-${color}-50 text-${color}-600 text-xl`}>{icon}</div>
-                {subtext && <span className={`text-[10px] font-bold px-2 py-1 rounded-full bg-${color}-50 text-${color}-600`}>+2.4%</span>}
-            </div>
-            <div className="relative z-10">
-                <h3 className="text-3xl font-black text-slate-800 tracking-tight">{val}</h3>
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">{label}</p>
-            </div>
-        </motion.div>
-    );
 
     return (
         <div className="min-h-screen bg-slate-50 font-sans text-slate-800 pb-20 overflow-x-hidden selection:bg-emerald-200">
@@ -428,30 +459,46 @@ export default function AshaDashboard() {
                                         )}
 
                                         <div className="grid grid-cols-2 gap-4">
-                                            {[
-                                                { label: 'Blood Pressure', unit: 'mmHg', field: 'vitalSigns.bloodPressure', ph: '120/80', col: 2 },
-                                                { label: 'SpO2 Level', unit: '%', field: 'vitalSigns.oxygenLevel', ph: '98', type: 'number' },
-                                                { label: 'Heart Rate', unit: 'bpm', field: 'vitalSigns.heartRate', ph: '72', type: 'number' },
-                                                { label: 'Body Temp', unit: '°F', field: 'vitalSigns.temperature', ph: '98.6', type: 'number' },
-                                                { label: 'Weight', unit: 'kg', field: 'vitalSigns.weight', ph: '65', type: 'number' },
-                                                { label: 'Height', unit: 'cm', field: 'vitalSigns.height', ph: '170', type: 'number' },
-                                                { label: 'BMI Calc', unit: '', field: 'vitalSigns.bmi', val: formData.vitalSigns.bmi, readonly: true },
-                                            ].map((inp: InputField, idx) => (
-                                                <div key={idx} className={`${inp.col === 2 ? 'col-span-2' : ''} bg-slate-50 rounded-2xl p-1 focus-within:ring-2 ring-blue-500/20 transition-all`}>
-                                                    <div className="px-4 pt-2 text-[10px] font-bold uppercase text-slate-400 tracking-wider">{inp.label}</div>
-                                                    <div className="flex items-center px-4 pb-2">
-                                                        <input
-                                                            type={inp.type || 'text'}
-                                                            className="w-full bg-transparent font-black text-slate-700 text-lg outline-none placeholder:text-slate-300"
-                                                            placeholder={inp.ph}
-                                                            disabled={inp.readonly}
-                                                            value={inp.readonly ? (inp.val || 0) : undefined}
-                                                            onChange={!inp.readonly ? (e) => handleInputChange(inp.field, e.target.value) : undefined}
-                                                        />
-                                                        <span className="text-xs font-bold text-slate-400">{inp.unit}</span>
+                                            {INPUT_FIELDS.map((inp: InputFieldConfig, idx) => {
+                                                // Calculate value safely
+                                                let inputValue: string | number = '';
+                                                if (inp.readonly) {
+                                                    inputValue = inp.val || 0;
+                                                } else if (inp.field.includes('.')) {
+                                                    const [parent, child] = inp.field.split('.');
+                                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                                    const val = (formData as any)[parent][child];
+                                                    // Preserve all values including 0 and empty strings during editing
+                                                    inputValue = val !== undefined && val !== null ? String(val) : '';
+                                                } else {
+                                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                                    const val = (formData as any)[inp.field];
+                                                    // Preserve all values including 0 and empty strings during editing
+                                                    inputValue = val !== undefined && val !== null ? String(val) : '';
+                                                }
+
+                                                return (
+                                                    <div key={idx} className={`${inp.col === 2 ? 'col-span-2' : ''} bg-slate-50 rounded-2xl p-1 focus-within:ring-2 ring-blue-500/20 transition-all`}>
+                                                        <div className="px-4 pt-2 text-[10px] font-bold uppercase text-slate-400 tracking-wider">{inp.label}</div>
+                                                        <div className="flex items-center px-4 pb-2">
+                                                            <input
+                                                                type="text"
+                                                                inputMode={(inp.inputMode as any) || 'text'}
+                                                                className="w-full bg-transparent font-black text-slate-700 text-lg outline-none placeholder:text-slate-300"
+                                                                placeholder={inp.ph}
+                                                                disabled={inp.readonly}
+                                                                value={typeof inputValue === 'string' ? inputValue : String(inputValue || '')}
+                                                                onChange={(e) => {
+                                                                    if (!inp.readonly) {
+                                                                        handleInputChange(inp.field, e.target.value);
+                                                                    }
+                                                                }}
+                                                            />
+                                                            <span className="text-xs font-bold text-slate-400">{inp.unit}</span>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
                                     </div>
                                 </div>
@@ -464,7 +511,7 @@ export default function AshaDashboard() {
                                             <h3 className="text-xl font-black text-slate-800">Observations</h3>
                                         </div>
                                         <div className="flex flex-wrap gap-2 mb-6">
-                                            {commonSymptoms.map(sym => (
+                                            {COMMON_SYMPTOMS.map(sym => (
                                                 <button
                                                     key={sym}
                                                     type="button"
